@@ -1,6 +1,6 @@
 import { ReactNode, useEffect, useState } from "react";
 import { useRouter } from "next/router";
-import { useSession } from "next-auth/react";
+import { useSession } from "@linkwarden/router/session";
 import useInitialData from "@/hooks/useInitialData";
 import useTheme from "@/hooks/useTheme";
 import { useUser } from "@linkwarden/router/user";
@@ -46,7 +46,6 @@ export default function AuthRedirect({ children }: Props) {
     const routes = [
       { path: "/login", isProtected: false },
       { path: "/register", isProtected: false },
-      { path: "/confirmation", isProtected: false },
       { path: "/forgot", isProtected: false },
       { path: "/auth/reset-password", isProtected: false },
       { path: "/", isProtected: false },

@@ -1,14 +1,14 @@
 import Link from "next/link";
 import React, { useState, FormEvent } from "react";
 import { toast } from "react-hot-toast";
-import { signIn } from "next-auth/react";
+import { signInWithCredentials, signInWithProvider } from "@/lib/client/auth";
 import { useRouter } from "next/router";
 import CenteredForm from "@/components/CenteredForm";
 import TextInput from "@/components/TextInput";
 import { Button } from "@/components/ui/button";
 import { getLogins } from "./api/v1/logins";
 import { GetServerSideProps, InferGetServerSidePropsType } from "next";
-import { getToken } from "next-auth/jwt";
+import getTokenFromRequest from "@/lib/api/getTokenFromRequest";
 import { prisma } from "@linkwarden/prisma";
 import { serverSideTranslations } from "next-i18next/serverSideTranslations";
 import { i18n } from "next-i18next.config";
@@ -16,6 +16,7 @@ import { useTranslation } from "next-i18next";
 import { useConfig } from "@linkwarden/router/config";
 import { Separator } from "@/components/ui/separator";
 import Checkbox from "@/components/Checkbox";
+import VerifyEmailCodeForm from "@/components/VerifyEmailCodeForm";
 
 type FormData = {
   name: string;
@@ -41,6 +42,8 @@ export default function Register({
     password: "",
     acceptPromotionalEmails: false,
   });
+
+  const [verifyEmail, setVerifyEmail] = useState(false);
 
   async function registerUser(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -80,15 +83,14 @@ export default function Register({
 
         if (response.ok) {
           if (form.email && config?.EMAIL_PROVIDER) {
-            await signIn("email", {
-              email: form.email,
-              callbackUrl: "/",
-              redirect: false,
+            // Logging in emails a verification code, which is then entered
+            // together with this password
+            await signInWithCredentials({
+              username: form.email,
+              password: form.password,
             });
 
-            router.push(
-              "/confirmation?email=" + encodeURIComponent(form.email)
-            );
+            setVerifyEmail(true);
           } else if (!config?.EMAIL_PROVIDER) router.push("/login");
 
           toast.success(t("account_created"));
@@ -101,14 +103,26 @@ export default function Register({
     }
   }
 
+  async function verifyEmailCode(code: string) {
+    const res = await signInWithCredentials({
+      username: form.email as string,
+      password: form.password,
+      code,
+    });
+
+    if (!res?.ok) toast.error(res?.error || t("invalid_credentials"));
+  }
+
   async function loginUserButton(method: string) {
     setSubmitLoader(true);
 
     const load = toast.loading(t("authenticating"));
 
-    await signIn(method, {});
+    const res = await signInWithProvider(method);
 
     toast.dismiss(load);
+
+    if (!res.ok) toast.error(t("login_error"));
 
     setSubmitLoader(false);
   }
@@ -144,6 +158,11 @@ export default function Register({
     });
     return Buttons;
   }
+
+  if (verifyEmail && form.email)
+    return (
+      <VerifyEmailCodeForm email={form.email} onVerify={verifyEmailCode} />
+    );
 
   return (
     <CenteredForm
@@ -310,7 +329,7 @@ const getServerSideProps: GetServerSideProps = async (ctx) => {
   const acceptLanguageHeader = ctx.req.headers["accept-language"];
   const availableLanguages = i18n.locales;
 
-  const token = await getToken({ req: ctx.req });
+  const token = await getTokenFromRequest(ctx.req);
 
   if (token) {
     const user = await prisma.user.findUnique({
