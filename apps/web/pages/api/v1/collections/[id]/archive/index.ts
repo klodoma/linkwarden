@@ -4,6 +4,7 @@ import verifyUser from "@/lib/api/verifyUser";
 import { UsersAndCollections } from "@linkwarden/prisma/client";
 import getPermission from "@/lib/api/getPermission";
 import { removeFiles } from "@linkwarden/filesystem";
+import isValidUrl from "@/lib/shared/isValidUrl";
 
 export default async function archive(req: NextApiRequest, res: NextApiResponse) {
   const user = await verifyUser({ req, res });
@@ -56,9 +57,16 @@ export default async function archive(req: NextApiRequest, res: NextApiResponse)
 
     const collectionIds = await getSubCollectionIds(collectionId);
 
-    const links = await prisma.link.findMany({
+    const allLinks = await prisma.link.findMany({
       where: { collectionId: { in: collectionIds } },
+      select: { id: true, collectionId: true, url: true, clientSide: true },
     });
+
+    // Only what can be fetched again may be deleted: an uploaded file
+    // (clientSide) or a link without a usable URL would be lost for good.
+    const links = allLinks.filter(
+      (link) => !link.clientSide && link.url && isValidUrl(link.url)
+    );
 
     if (links.length > 0) {
       await prisma.link.updateMany({

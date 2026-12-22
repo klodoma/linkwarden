@@ -48,6 +48,8 @@ export default function LinkActions({
 
   const [editLinkModal, setEditLinkModal] = useState(false);
   const [deleteLinkModal, setDeleteLinkModal] = useState(false);
+  const [refreshPreservationsModal, setRefreshPreservationsModal] =
+    useState(false);
 
   const deleteLink = useDeleteLink({ toast, t });
 
@@ -113,7 +115,9 @@ export default function LinkActions({
             )}
 
             {(permissions === true || permissions?.canUpdate) && (
-              <DropdownMenuItem onSelect={() => updateArchive()}>
+              <DropdownMenuItem
+                onSelect={() => setRefreshPreservationsModal(true)}
+              >
                 <i className="bi-arrow-clockwise" />
 
                 {t("refresh")}
@@ -146,7 +150,7 @@ export default function LinkActions({
         <LinkModal
           onClose={() => setEditLinkModal(false)}
           onPin={() => pinLink(link)}
-          onUpdateArchive={() => updateArchive()}
+          onUpdateArchive={() => setRefreshPreservationsModal(true)}
           onDelete={() => setDeleteLinkModal(true)}
           link={link}
           activeMode="edit"
@@ -162,10 +166,21 @@ export default function LinkActions({
         <LinkModal
           onClose={() => setLinkModal(false)}
           onPin={() => pinLink(link)}
-          onUpdateArchive={() => updateArchive()}
+          onUpdateArchive={() => setRefreshPreservationsModal(true)}
           onDelete={() => setDeleteLinkModal(true)}
           link={link}
         />
+      )}
+      {refreshPreservationsModal && (
+        <ConfirmationModal
+          toggleModal={() => setRefreshPreservationsModal(false)}
+          onConfirmed={updateArchive}
+          title={t("refresh_preserved_formats")}
+        >
+          <p className="mb-5">
+            {t("refresh_preserved_formats_confirmation_desc")}
+          </p>
+        </ConfirmationModal>
       )}
     </>
   );

@@ -29,6 +29,7 @@ import usePermissions from "@/hooks/usePermissions";
 import EditCollectionModal from "./ModalContent/EditCollectionModal";
 import EditCollectionSharingModal from "./ModalContent/EditCollectionSharingModal";
 import DeleteCollectionModal from "./ModalContent/DeleteCollectionModal";
+import ConfirmationModal from "./ConfirmationModal";
 import {
   DropdownMenu,
   DropdownMenuTrigger,
@@ -328,6 +329,7 @@ const CollectionItem = ({
   const [editCollectionSharingModal, setEditCollectionSharingModal] =
     useState(false);
   const [deleteCollectionModal, setDeleteCollectionModal] = useState(false);
+  const [refreshCollectionModal, setRefreshCollectionModal] = useState(false);
 
   const refreshCollection = async () => {
     const load = toast.loading(t("sending_request"));
@@ -443,7 +445,9 @@ const CollectionItem = ({
                 </DropdownMenuItem>
 
                 {(permissions === true || permissions?.canUpdate) && (
-                  <DropdownMenuItem onSelect={() => refreshCollection()}>
+                  <DropdownMenuItem
+                    onSelect={() => setRefreshCollectionModal(true)}
+                  >
                     <i className="bi-arrow-clockwise" />
                     {t("refresh")}
                   </DropdownMenuItem>
@@ -484,6 +488,15 @@ const CollectionItem = ({
           onClose={() => setEditCollectionSharingModal(false)}
           activeCollection={collection as any}
         />
+      )}
+      {refreshCollectionModal && (
+        <ConfirmationModal
+          toggleModal={() => setRefreshCollectionModal(false)}
+          onConfirmed={refreshCollection}
+          title={t("refresh_collection")}
+        >
+          <p className="mb-5">{t("refresh_collection_confirmation_desc")}</p>
+        </ConfirmationModal>
       )}
       {deleteCollectionModal && (
         <DeleteCollectionModal
