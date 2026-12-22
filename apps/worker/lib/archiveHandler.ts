@@ -3,6 +3,7 @@ import { prisma } from "@linkwarden/prisma";
 import sendToWayback from "./preservationScheme/sendToWayback";
 import { AiTaggingMethod } from "@linkwarden/prisma/client";
 import fetchHeaders from "./fetchHeaders";
+import { isWebpageForMonolith } from "./isWebpageForMonolith";
 import { createFolder, readFile, removeFiles } from "@linkwarden/filesystem";
 import handleMonolith from "./preservationScheme/handleMonolith";
 import handleReadability from "./preservationScheme/handleReadability";
@@ -345,22 +346,4 @@ async function determineLinkType(
   });
 
   return { linkType, imageExtension };
-}
-
-const DYNAMIC_PLATFORMS = [
-  "youtube.com", "youtu.be",
-  "twitter.com", "x.com",
-  "instagram.com", "instagr.am",
-  "tiktok.com",
-  "vimeo.com"
-];
-
-function isWebpageForMonolith(url: string): boolean {
-  try {
-    const parsed = new URL(url);
-    const host = parsed.hostname.toLowerCase();
-    return !DYNAMIC_PLATFORMS.some(platform => host.endsWith(platform) || host.includes("." + platform));
-  } catch {
-    return false;
-  }
 }
