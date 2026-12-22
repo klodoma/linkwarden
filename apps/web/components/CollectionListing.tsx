@@ -39,9 +39,19 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Button } from "./ui/button";
 
+const SIDEBAR_ROOT_LIMIT = 100;
+
+const VIEW_ALL_ID = "view-all";
+
+// Stands in for the top-level collections past SIDEBAR_ROOT_LIMIT.
+type ViewAllItemData = { viewAllHref: string; label: string };
+
 interface ExtendedTreeItem extends TreeItem {
-  data: Collection;
+  data: Collection | ViewAllItemData;
 }
+
+const isViewAll = (data: ExtendedTreeItem["data"]): data is ViewAllItemData =>
+  "viewAllHref" in data;
 
 const CollectionListing = () => {
   const { active: droppableActive } = useDndContext();
@@ -61,6 +71,7 @@ const CollectionListing = () => {
       return buildTreeFromCollections(
         collections,
         router,
+        t("view_all"),
         tree,
         user?.collectionOrder
       );
@@ -221,6 +232,9 @@ const CollectionListing = () => {
       return;
     }
 
+    // Nothing can be dropped into the "View All" row.
+    if (destination.parentId === VIEW_ALL_ID) return;
+
     const movedCollectionId = Number(
       tree.items[source.parentId].children[source.index]
     );
@@ -268,9 +282,22 @@ const CollectionListing = () => {
       );
     }
 
+    // The tree only holds the first SIDEBAR_ROOT_LIMIT top-level collections, so
+    // keep the saved order of the rest after them. Saving only the tree would drop
+    // them to the bottom, with the collections that were never ordered.
+    const treeOrder = flattenTreeIds(newTree).filter(
+      (id) => id !== VIEW_ALL_ID
+    );
+    const inTree = new Set(treeOrder);
+
     await updateUser.mutateAsync({
       ...user,
-      collectionOrder: flattenTreeIds(newTree),
+      collectionOrder: [
+        ...treeOrder,
+        ...(user?.collectionOrder ?? []).filter(
+          (id: number) => !inTree.has(id)
+        ),
+      ],
     });
   };
 
@@ -292,23 +319,47 @@ const CollectionListing = () => {
     return (
       <Tree
         tree={tree}
-        renderItem={(itemProps) => (
-          <CollectionItem
-            {...itemProps}
-            currentPath={router.asPath}
-            droppableActive={droppableActive}
-          />
-        )}
+        renderItem={(itemProps) =>
+          isViewAll(itemProps.item.data) ? (
+            <ViewAllItem
+              data={itemProps.item.data}
+              provided={itemProps.provided}
+            />
+          ) : (
+            <CollectionItem
+              {...itemProps}
+              currentPath={router.asPath}
+              droppableActive={droppableActive}
+            />
+          )
+        }
         onExpand={onExpand}
         onCollapse={onCollapse}
         onDragEnd={onDragEnd}
-        isDragEnabled
+        isDragEnabled={(item) => !isViewAll(item.data)}
         isNestingEnabled
       />
     );
 };
 
 export default CollectionListing;
+
+const ViewAllItem = ({
+  data,
+  provided,
+}: {
+  data: ViewAllItemData;
+  provided: RenderItemParams["provided"];
+}) => (
+  <div ref={provided.innerRef} {...provided.draggableProps} className="mb-1">
+    <Link
+      href={data.viewAllHref}
+      className="flex items-center h-7 pl-5 pr-2 rounded-md text-xs text-neutral hover:bg-neutral/20 duration-100"
+    >
+      {data.label}
+    </Link>
+  </div>
+);
 
 const CollectionItem = ({
   item,
@@ -537,33 +588,51 @@ const Dropdown = (
 const buildTreeFromCollections = (
   collections: CollectionIncludingMembersAndLinkCount[],
   router: ReturnType<typeof useRouter>,
+  viewAllLabel: string,
   tree?: TreeData,
   order?: number[]
 ): TreeData => {
   if (order) {
+    // Saved position first, then the collections missing from the order, which
+    // keep the API's order (oldest first). A map rather than indexOf, which is
+    // quadratic over thousands of collections.
+    const position = new Map<number, number>();
+    order.forEach((id, index) => {
+      if (!position.has(id)) position.set(id, index);
+    });
+
     collections.sort((a: any, b: any) => {
-      return order.indexOf(a.id) - order.indexOf(b.id);
+      return (
+        (position.get(a.id) ?? order.length) -
+        (position.get(b.id) ?? order.length)
+      );
     });
   }
 
-  function getTotalLinkCount(collectionId: number): number {
+  // `visited` stops a parent cycle from recursing until the stack overflows
+  function getTotalLinkCount(
+    collectionId: number,
+    visited = new Set<number>()
+  ): number {
     const collection = items[collectionId];
-    if (!collection) {
+    if (!collection || visited.has(collectionId)) {
       return 0;
     }
+
+    visited.add(collectionId);
 
     let totalLinkCount = (collection.data as any)._count?.links || 0;
 
     if (collection.hasChildren) {
       collection.children.forEach((childId) => {
-        totalLinkCount += getTotalLinkCount(childId as number);
+        totalLinkCount += getTotalLinkCount(childId as number, visited);
       });
     }
 
     return totalLinkCount;
   }
 
-  const items: { [key: string]: ExtendedTreeItem } = collections.reduce(
+  const items: { [key: string]: TreeItem } = collections.reduce(
     (acc: any, collection) => {
       acc[collection.id as number] = {
         id: collection.id,
@@ -600,7 +669,9 @@ const buildTreeFromCollections = (
       if (Number(item) === activeCollectionId && collection.data.parentId) {
         // get all the parents of the active collection recursively until root and set isExpanded to true
         let parentId = collection.data.parentId || null;
-        while (parentId && items[parentId]) {
+        const visited = new Set<number>();
+        while (parentId && items[parentId] && !visited.has(parentId)) {
+          visited.add(parentId);
           items[parentId].isExpanded = true;
           parentId = items[parentId].data.parentId;
         }
@@ -616,27 +687,49 @@ const buildTreeFromCollections = (
     }
   });
 
+  // Every total is worked out before any is written back, since a total reads
+  // the link counts of the collections below it
+  const totalLinkCounts = new Map<number, number>();
+
   collections.forEach((collection) => {
     const collectionId = collection.id;
     if (items[collectionId as number] && collection.id) {
-      const linkCount = getTotalLinkCount(collectionId as number);
-      (items[collectionId as number].data as any)._count.links = linkCount;
+      totalLinkCounts.set(
+        collectionId as number,
+        getTotalLinkCount(collectionId as number)
+      );
     }
   });
+
+  totalLinkCounts.forEach((linkCount, collectionId) => {
+    (items[collectionId].data as any)._count.links = linkCount;
+  });
+
+  const rootIds = collections
+    .filter((c) => c.parentId === null || !items[c.parentId])
+    .map((c) => c.id as number);
 
   const rootId = "root";
   items[rootId] = {
     id: rootId,
-    children: (collections
-      .filter(
-        (c) =>
-          c.parentId === null || !collections.find((i) => i.id === c.parentId)
-      )
-      .map((c) => c.id) || "") as unknown as string[],
+    children: rootIds.slice(0, SIDEBAR_ROOT_LIMIT),
     hasChildren: true,
     isExpanded: true,
     data: { name: "Root" } as Collection,
   };
+
+  if (rootIds.length > SIDEBAR_ROOT_LIMIT) {
+    items[VIEW_ALL_ID] = {
+      id: VIEW_ALL_ID,
+      children: [],
+      hasChildren: false,
+      data: {
+        viewAllHref: "/collections",
+        label: `${viewAllLabel} (${rootIds.length})`,
+      },
+    };
+    items[rootId].children.push(VIEW_ALL_ID);
+  }
 
   return { rootId, items };
 };
