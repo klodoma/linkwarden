@@ -11,27 +11,27 @@ after this file. They are written for GitLab; where they differ from this file, 
 
 A Yarn 4 monorepo, its version pinned in `package.json`; CI runs Node 20.
 
-| Folder | What it is |
-|---|---|
-| `apps/web` | The Next.js app: pages, API routes, Playwright tests |
-| `apps/worker` | The background worker (archiving, indexing) |
-| `apps/mobile`, `apps/extension` | The mobile app and the browser extension |
-| `packages/prisma` | The database schema and its migrations |
-| `packages/lib`, `filesystem`, `router`, `types` | Code the apps share |
+| Folder                                          | What it is                                           |
+| ----------------------------------------------- | ---------------------------------------------------- |
+| `apps/web`                                      | The Next.js app: pages, API routes, Playwright tests |
+| `apps/worker`                                   | The background worker (archiving, indexing)          |
+| `apps/mobile`, `apps/extension`                 | The mobile app and the browser extension             |
+| `packages/prisma`                               | The database schema and its migrations               |
+| `packages/lib`, `filesystem`, `router`, `types` | Code the apps share                                  |
 
 ## Run and check
 
 Settings come from a `.env` made from `.env.sample`; never commit it.
 
-| Step | Command |
-|---|---|
-| Install | `corepack enable`, then `yarn install --immutable` |
-| Generate the database client | `yarn prisma:generate` |
-| Apply migrations | `yarn prisma:deploy` |
-| Run web and worker | `yarn concurrently:dev` |
-| Unit tests | `yarn vitest run` |
-| Lint the web app | `yarn workspace @linkwarden/web lint` |
-| Type-check the worker | `yarn workspace @linkwarden/worker typecheck` |
+| Step                         | Command                                            |
+| ---------------------------- | -------------------------------------------------- |
+| Install                      | `corepack enable`, then `yarn install --immutable` |
+| Generate the database client | `yarn prisma:generate`                             |
+| Apply migrations             | `yarn prisma:deploy`                               |
+| Run web and worker           | `yarn concurrently:dev`                            |
+| Unit tests                   | `yarn vitest run`                                  |
+| Lint the web app             | `yarn workspace @linkwarden/web lint`              |
+| Type-check the worker        | `yarn workspace @linkwarden/worker typecheck`      |
 
 Before a push, run the ones that cover the change, and format only the files you changed.
 `yarn format` rewrites whole workspaces and makes merges from upstream harder. The Playwright
