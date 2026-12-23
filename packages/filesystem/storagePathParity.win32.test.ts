@@ -91,6 +91,10 @@ for (const seed of [11, 12, 13]) {
       const fp = randomPath(rnd);
       const fp2 = randomPath(rnd);
       const seen = process.env.STORAGE_FOLDER;
+      // Left out: a storage folder that climbs above the drive of a \\?\C:\
+      // folder. Only the prefix \\?\ is left of it, which is no folder, and
+      // newer Node releases (20.20, 22.22) change that on each further join.
+      if (oldPath(w, cwd, seen, "") === "\\\\?\\") continue;
       const want = oldPath(w, cwd, seen, fp);
       const want2 = oldPath(w, cwd, seen, fp2);
 

@@ -104,6 +104,9 @@ export default async function handleMonolith(
     });
 
     child.on("close", async (code) => {
+      // Killed by the timeout, so what it wrote may be half a page
+      if (signal.aborted) return reject(signal.reason);
+
       if (code !== 0 && code !== null) {
         return reject(new Error(`Monolith exited with code ${code}`));
       }
