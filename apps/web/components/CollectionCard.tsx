@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { CollectionIncludingMembersAndLinkCount } from "@linkwarden/types/global";
 import React, { useState } from "react";
+import CollectionPreview from "./CollectionPreview";
 import ProfilePhoto from "./ProfilePhoto";
 import usePermissions from "@/hooks/usePermissions";
 import EditCollectionModal from "./ModalContent/EditCollectionModal";
@@ -70,15 +71,15 @@ export default function CollectionCard({
   };
 
   return (
-    <div className="relative">
+    <div className="relative h-full">
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <Button
             variant="ghost"
             size="icon"
-            className="absolute top-3 right-3 z-20"
+            className="absolute top-2 right-2 z-20 bg-base-100/85 hover:bg-base-100"
           >
-            <i title="More" className="bi-three-dots text-xl text-neutral" />
+            <i title="More" className="bi-three-dots text-xl" />
           </Button>
         </DropdownMenuTrigger>
 
@@ -163,47 +164,41 @@ export default function CollectionCard({
       </div>
       <Link
         href={`/collections/${collection.id}`}
-        style={{
-          backgroundImage: `linear-gradient(45deg, ${collection.color}30 10%, ${
-            user?.theme === "dark" ? "oklch(var(--b2))" : "oklch(var(--b2))"
-          } 50%, ${
-            user?.theme === "dark" ? "oklch(var(--b2))" : "oklch(var(--b2))"
-          } 100%)`,
-        }}
-        className="card card-compact shadow-md hover:shadow-none transition-shadow duration-200 border border-neutral-content"
+        className="h-full flex flex-col rounded-2xl overflow-hidden bg-base-200 shadow-md hover:shadow-none transition-shadow duration-200 border border-neutral-content"
       >
-        <div className="card-body flex flex-col justify-between min-h-[9rem]">
-          <div className="flex justify-between">
-            <p className="card-title font-normal text-lg break-words line-clamp-2 w-full">
-              {collection.name}
-            </p>
-            <div className="w-8 h-8 ml-10"></div>
-          </div>
+        <CollectionPreview collection={collection} />
+        <div
+          className="h-1 shrink-0"
+          style={{ backgroundColor: collection.color }}
+        ></div>
+        <div className="p-3 grow flex flex-col justify-between gap-2">
+          <p className="text-lg leading-snug break-words line-clamp-2">
+            {collection.name}
+          </p>
 
-          <div className="flex justify-end items-center">
-            <div className="text-right">
-              <div className="font-bold text-sm flex justify-end gap-1 items-center">
-                {collection.isPublic && (
-                  <i
-                    className="bi-globe2 drop-shadow text-neutral"
-                    title={t("collection_publicly_shared")}
-                  ></i>
-                )}
+          {/* Wraps beside the people, which lie over the bottom left corner */}
+          <div
+            className="min-h-10 flex flex-wrap-reverse justify-end content-center items-center gap-x-3"
+            style={{
+              paddingLeft: 40 + 20 * Math.min(collection.members.length, 4),
+            }}
+          >
+            <p className="font-bold text-xs text-neutral flex gap-1 items-center whitespace-nowrap">
+              <i className="bi-calendar3"></i>
+              {formattedDate}
+            </p>
+            <div className="font-bold text-sm flex gap-1 items-center">
+              {collection.isPublic && (
                 <i
-                  className="bi-link-45deg text-lg text-neutral"
-                  title={t("links")}
+                  className="bi-globe2 drop-shadow text-neutral"
+                  title={t("collection_publicly_shared")}
                 ></i>
-                {collection._count && collection._count.links}
-              </div>
-              <div className="flex items-center justify-end gap-1 text-neutral">
-                <p className="font-bold text-xs flex gap-1 items-center">
-                  <i
-                    className="bi-calendar3 text-neutral"
-                    title={t("collection_publicly_shared")}
-                  ></i>
-                  {formattedDate}
-                </p>
-              </div>
+              )}
+              <i
+                className="bi-link-45deg text-lg text-neutral"
+                title={t("links")}
+              ></i>
+              {collection._count && collection._count.links}
             </div>
           </div>
         </div>

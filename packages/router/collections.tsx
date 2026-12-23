@@ -163,7 +163,10 @@ const useUpdateCollection = () => {
       {
         return queryClient.setQueryData(["collections"], (oldData: any) => {
           return oldData?.map((collection: any) =>
-            collection.id === data.id ? data : collection
+            // The answer has no previews of the links in it
+            collection.id === data.id
+              ? { ...data, previews: collection.previews }
+              : collection
           );
         });
       }

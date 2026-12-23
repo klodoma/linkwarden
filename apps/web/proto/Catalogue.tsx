@@ -18,6 +18,7 @@ import SettingsSidebar from "@/components/SettingsSidebar";
 import AdminSidebar from "@/components/AdminSidebar";
 import SidebarHighlightLink from "@/components/SidebarHighlightLink";
 import { ActionIcon } from "@/components/SidebarShell";
+import CollectionCard from "@/components/CollectionCard";
 import { DashboardLinks } from "@/components/DashboardLinks";
 import LoadFailed from "@/components/LoadFailed";
 import NoLinksFound from "@/components/NoLinksFound";
@@ -42,13 +43,14 @@ import { DIALOGS } from "./dialogs";
 import { proto } from "./install";
 import { SCENES } from "./scenes";
 import { CONFIG } from "./server";
-import { makeLink, recount } from "./world";
+import { makeCollection, makeLink, previewsOf, recount } from "./world";
 
 const THEMES = ["light", "dark"] as const;
 type Theme = (typeof THEMES)[number];
 
 const SECTIONS = [
   ["menu", "Menu", Menus],
+  ["collection-cards", "Collection cards", CollectionCards],
   ["link-cards", "Link cards", LinkCards],
   ["link-lists", "Link lists", LinkLists],
   ["buttons", "Buttons", Buttons],
@@ -258,6 +260,65 @@ function Menus() {
           />
         </div>
       </State>
+    </Both>
+  );
+}
+
+const VIDEO = "https://www.youtube.com/watch?v=example";
+const LONG_COLLECTION =
+  "Research notes for the community garden's autumn planting schedule";
+
+// State, number of links, whether each preview has a picture, and more
+const COLLECTION_STATES: [
+  string,
+  number,
+  boolean[],
+  { name?: string; url?: string; isPublic?: boolean; shared?: boolean }?,
+][] = [
+  ["Many links, public", 12, [true, true, true], { isPublic: true }],
+  ["Videos, shared", 8, [true, true, true], { url: VIDEO, shared: true }],
+  ["Three, one without a picture", 3, [true, false, true]],
+  ["Two", 2, [true, true]],
+  ["One", 1, [true]],
+  ["No pictures", 2, [false, false]],
+  ["Empty", 0, []],
+  ["Long name", 1, [false], { name: LONG_COLLECTION }],
+];
+
+const COLLECTION_CARDS = COLLECTION_STATES.map(
+  ([state, count, pictures, { url, ...spec } = {}], i) => {
+    const collection = makeCollection({
+      id: i + 1,
+      name: "Recipes",
+      color: ["#f97316", "#a855f7", "#22c55e", "#6366f1"][i % 4],
+      ...spec,
+    });
+    const links = pictures.map((picture, j) =>
+      makeLink(
+        {
+          id: 100 + i * 10 + j,
+          name: "Saved page",
+          url,
+          preview: picture ? "picture" : "none",
+        },
+        collection
+      )
+    );
+
+    collection._count = { links: count };
+    collection.previews = previewsOf(links);
+    return { state, collection };
+  }
+);
+
+function CollectionCards() {
+  return (
+    <Both>
+      {COLLECTION_CARDS.map(({ state, collection }) => (
+        <State key={state} name={state} className="w-80">
+          <CollectionCard collection={collection} />
+        </State>
+      ))}
     </Both>
   );
 }
