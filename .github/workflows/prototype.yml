@@ -1,0 +1,56 @@
+name: Prototype
+
+# apps/web/proto: the real interface on made-up data (see its README)
+on:
+  pull_request:
+    paths:
+      - "apps/web/**"
+      - "packages/**"
+      - "yarn.lock"
+      - ".github/workflows/prototype.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: prototype-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  prototype:
+    name: Scenes and catalogue
+    # Not ubuntu-latest: Playwright 1.57 (apps/web postinstall) can't install on Ubuntu 26.04.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    # No database and no secrets: the prototype has to work without them
+    env:
+      PROTOTYPE: "true"
+      PROTO_URL: http://127.0.0.1:3000
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - name: Set up
+        uses: ./.github/actions/setup
+        with:
+          browsers: true
+
+      - name: Build
+        run: |
+          yarn prisma:generate
+          yarn workspace @linkwarden/web build
+
+      - name: Start the prototype
+        run: |
+          yarn workspace @linkwarden/web start > server.log 2>&1 &
+          for i in $(seq 1 60); do
+            if curl -sf -o /dev/null "$PROTO_URL/dashboard"; then exit 0; fi
+            sleep 1
+          done
+          cat server.log
+          exit 1
+
+      - name: Run tests
+        run: yarn workspace @linkwarden/web playwright test -c proto/playwright.config.ts
