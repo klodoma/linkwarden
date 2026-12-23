@@ -4,6 +4,7 @@ import PageHeader from "@/components/PageHeader";
 import { ViewMode } from "@linkwarden/types/global";
 import { useTranslation } from "next-i18next";
 import getServerSideProps from "@/lib/client/getServerSideProps";
+import LoadFailed from "@/components/LoadFailed";
 import LinkListOptions from "@/components/LinkListOptions";
 import { useLinks } from "@linkwarden/router/links";
 import Links from "@/components/LinkViews/Links";
@@ -44,7 +45,8 @@ const Page: NextPageWithLayout = () => {
         />
       </LinkListOptions>
 
-      {!data.isLoading && links && !links[0] && (
+      {data.isLoadingError && <LoadFailed onRetry={() => data.refetch()} />}
+      {!data.isLoading && !data.isLoadingError && links && !links[0] && (
         <div
           style={{ flex: "1 1 auto" }}
           className="flex flex-col gap-2 justify-center h-full w-full mx-auto p-10"

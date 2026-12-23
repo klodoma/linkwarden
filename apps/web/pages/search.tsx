@@ -7,6 +7,7 @@ import {
 import { useRouter } from "next/router";
 import React, { ReactElement, useEffect, useState } from "react";
 import PageHeader from "@/components/PageHeader";
+import LoadFailed from "@/components/LoadFailed";
 import LinkListOptions from "@/components/LinkListOptions";
 import getServerSideProps from "@/lib/client/getServerSideProps";
 import { useTranslation } from "next-i18next";
@@ -56,7 +57,10 @@ const Page: NextPageWithLayout = () => {
         />
       </LinkListOptions>
 
-      {!data.isLoading && links && !links[0] && <p>{t("nothing_found")}</p>}
+      {data.isLoadingError && <LoadFailed onRetry={() => data.refetch()} />}
+      {!data.isLoading && !data.isLoadingError && links && !links[0] && (
+        <p>{t("nothing_found")}</p>
+      )}
       <Links
         editMode={editMode}
         links={links}

@@ -7,6 +7,7 @@ import BulkDeleteLinksModal from "@/components/ModalContent/BulkDeleteLinksModal
 import BulkEditLinksModal from "@/components/ModalContent/BulkEditLinksModal";
 import { useTranslation } from "next-i18next";
 import getServerSideProps from "@/lib/client/getServerSideProps";
+import LoadFailed from "@/components/LoadFailed";
 import LinkListOptions from "@/components/LinkListOptions";
 import { useRemoveTag, useTag, useUpdateTag } from "@linkwarden/router/tags";
 import Links from "@/components/LinkViews/Links";
@@ -214,7 +215,8 @@ const Page: NextPageWithLayout = () => {
         useData={data}
       />
 
-      {!data.isLoading && links && !links[0] && (
+      {data.isLoadingError && <LoadFailed onRetry={() => data.refetch()} />}
+      {!data.isLoading && !data.isLoadingError && links && !links[0] && (
         <div
           style={{ flex: "1 1 auto" }}
           className="flex flex-col gap-2 justify-center h-full w-full mx-auto p-10"

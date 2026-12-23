@@ -98,8 +98,10 @@ const useCollections = (auth?: MobileAuth) => {
       );
       const data = await response.json();
 
-      if (Array.isArray(data.response)) return data.response;
-      else return [];
+      if (!response.ok || !Array.isArray(data.response))
+        throw new Error("Failed to fetch collections.");
+
+      return data.response;
     },
     enabled: status === "authenticated",
   });
@@ -132,7 +134,7 @@ const useCreateCollection = (auth?: MobileAuth) => {
     },
     onSuccess: (data) => {
       return queryClient.setQueryData(["collections"], (oldData: any) => {
-        return [...oldData, data];
+        return oldData && [...oldData, data];
       });
     },
   });
@@ -160,7 +162,7 @@ const useUpdateCollection = () => {
     onSuccess: (data) => {
       {
         return queryClient.setQueryData(["collections"], (oldData: any) => {
-          return oldData.map((collection: any) =>
+          return oldData?.map((collection: any) =>
             collection.id === data.id ? data : collection
           );
         });

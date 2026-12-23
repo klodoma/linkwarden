@@ -19,6 +19,7 @@ import AdminSidebar from "@/components/AdminSidebar";
 import SidebarHighlightLink from "@/components/SidebarHighlightLink";
 import { ActionIcon } from "@/components/SidebarShell";
 import { DashboardLinks } from "@/components/DashboardLinks";
+import LoadFailed from "@/components/LoadFailed";
 import NoLinksFound from "@/components/NoLinksFound";
 import LinkCard from "@/components/LinkViews/LinkComponents/LinkCard";
 import LinkList from "@/components/LinkViews/LinkComponents/LinkList";
@@ -165,7 +166,9 @@ function SceneData({
     const scene = SCENES.find((s) => s.id === id)!;
     const world = recount(scene.world());
     const client = new QueryClient({
-      defaultOptions: { queries: { staleTime: Infinity, retry: false } },
+      defaultOptions: {
+        queries: { staleTime: Infinity, retry: false, retryOnMount: false },
+      },
     });
     const tagsKey = [
       "tags",
@@ -175,12 +178,15 @@ function SceneData({
     client.setQueryData(["config", "web"], CONFIG);
     client.setQueryData(["user"], world.user);
 
-    if (scene.data === "never") {
-      const never = () => new Promise<never>(() => {});
-      client.prefetchQuery({ queryKey: ["collections"], queryFn: never });
+    if (scene.data) {
+      const queryFn = () =>
+        scene.data === "never"
+          ? new Promise<never>(() => {})
+          : Promise.reject(new Error("Made-up error"));
+      client.prefetchQuery({ queryKey: ["collections"], queryFn });
       client.prefetchInfiniteQuery({
         queryKey: tagsKey,
-        queryFn: never,
+        queryFn,
         initialPageParam: 0,
       });
     } else {
@@ -208,6 +214,7 @@ function Menus() {
         ["Long names", "long"],
         ["Loading", "loading"],
         ["Empty", "empty"],
+        ["Failed to load", "error"],
       ].map(([name, scene]) => (
         <State key={scene} name={name} className={MENU}>
           <SceneData scene={scene}>
@@ -378,6 +385,9 @@ function LinkLists() {
       ))}
       <State name="Empty" className="w-full">
         <NoLinksFound />
+      </State>
+      <State name="Failed to load" className="w-full">
+        <LoadFailed onRetry={() => {}} />
       </State>
     </Both>
   );

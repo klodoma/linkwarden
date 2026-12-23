@@ -11,6 +11,7 @@ import MainLayout from "@/layouts/MainLayout";
 import ProfilePhoto from "@/components/ProfilePhoto";
 import usePermissions from "@/hooks/usePermissions";
 import useTheme from "@/hooks/useTheme";
+import LoadFailed from "@/components/LoadFailed";
 import NoLinksFound from "@/components/NoLinksFound";
 import getPublicUserData from "@/lib/client/getPublicUserData";
 import EditCollectionModal from "@/components/ModalContent/EditCollectionModal";
@@ -460,7 +461,10 @@ const Page: NextPageWithLayout = () => {
         useData={data}
         reorderable={canReorder}
       />
-      {!data.isLoading && links && !links[0] && <NoLinksFound />}
+      {data.isLoadingError && <LoadFailed onRetry={() => data.refetch()} />}
+      {!data.isLoading && !data.isLoadingError && links && !links[0] && (
+        <NoLinksFound />
+      )}
       {activeCollection && (
         <>
           {editCollectionModal && (

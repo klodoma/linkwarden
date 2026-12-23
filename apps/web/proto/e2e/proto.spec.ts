@@ -89,8 +89,12 @@ test("the empty, loading, error and long scenes look the part", async ({
   await page.goto("/links?scene=loading");
   await expect(page.locator(".skeleton").first()).toBeVisible();
 
-  await page.goto("/links?scene=error");
-  await expect(page.getByText("You have no collections")).toBeVisible();
+  for (const path of ["dashboard", "links", "collections", "tags"]) {
+    await page.goto(`/${path}?scene=error`);
+    await expect(page.getByText("Couldn't Load This")).toBeVisible();
+    await expect(menu(page).getByText("Couldn't load.")).toHaveCount(2);
+    await expect(page.getByText(/You have no|Haven't Created/)).toHaveCount(0);
+  }
 
   await page.goto("/collections?scene=long");
   await expect(
