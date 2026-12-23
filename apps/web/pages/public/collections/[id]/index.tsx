@@ -1,4 +1,5 @@
 "use client";
+import LoadFailed from "@/components/LoadFailed";
 import getPublicCollectionData from "@/lib/client/getPublicCollectionData";
 import {
   AccountSettings,
@@ -305,7 +306,10 @@ export default function PublicCollections() {
               layout={viewMode}
               useData={data}
             />
-            {!data.isLoading && links && !links[0] && (
+            {data.isLoadingError && (
+              <LoadFailed onRetry={() => data.refetch()} />
+            )}
+            {!data.isLoading && !data.isLoadingError && links && !links[0] && (
               <p>{t("nothing_found")}</p>
             )}
 

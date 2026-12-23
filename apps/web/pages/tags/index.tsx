@@ -1,3 +1,4 @@
+import LoadFailed from "@/components/LoadFailed";
 import MainLayout from "@/layouts/MainLayout";
 import PageHeader from "@/components/PageHeader";
 import getServerSideProps from "@/lib/client/getServerSideProps";
@@ -51,6 +52,8 @@ const Page: NextPageWithLayout = () => {
   const {
     data: tags = [],
     isLoading,
+    isLoadingError,
+    refetch,
     hasNextPage,
     isFetchingNextPage,
     fetchNextPage,
@@ -272,7 +275,8 @@ const Page: NextPageWithLayout = () => {
 
       {hasNextPage && <div ref={ref} className="h-1 w-full" />}
 
-      {!isLoading && tags && !tags[0] && (
+      {isLoadingError && <LoadFailed onRetry={() => refetch()} />}
+      {!isLoading && !isLoadingError && tags && !tags[0] && (
         <div
           style={{ flex: "1 1 auto" }}
           className="flex flex-col gap-2 justify-center h-full w-full mx-auto p-10"

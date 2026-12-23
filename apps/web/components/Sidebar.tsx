@@ -6,6 +6,7 @@ import CollectionListing from "@/components/CollectionListing";
 import { useTranslation } from "next-i18next";
 import { useCollections } from "@linkwarden/router/collections";
 import { useTags } from "@linkwarden/router/tags";
+import LoadFailed from "@/components/LoadFailed";
 import TagListing from "./TagListing";
 import { Button } from "./ui/button";
 import {
@@ -65,6 +66,8 @@ export default function Sidebar({
   const {
     data: tags = [],
     isLoading,
+    isLoadingError,
+    refetch,
     hasNextPage,
     isFetchingNextPage,
     fetchNextPage,
@@ -203,6 +206,8 @@ export default function Sidebar({
                       <div className="skeleton h-4 w-full"></div>
                       <div className="skeleton h-4 w-full"></div>
                     </div>
+                  ) : isLoadingError ? (
+                    <LoadFailed compact onRetry={() => refetch()} />
                   ) : (
                     <>
                       <TagListing tags={tags} active={active} />

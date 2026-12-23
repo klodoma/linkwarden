@@ -13,6 +13,7 @@ import { useDashboardData } from "@linkwarden/router/dashboardData";
 import { useUpdateUser, useUser } from "@linkwarden/router/user";
 import { useConfig } from "@linkwarden/router/config";
 import SurveyModal from "@/components/ModalContent/SurveyModal";
+import LoadFailed from "@/components/LoadFailed";
 import ImportDropdown from "@/components/ImportDropdown";
 import { Button } from "@/components/ui/button";
 import DashboardLayoutDropdown from "@/components/DashboardLayoutDropdown";
@@ -30,7 +31,7 @@ import { NextPageWithLayout } from "./_app";
 
 const Page: NextPageWithLayout = () => {
   const { t } = useTranslation();
-  const { data: collections = [] } = useCollections();
+  const { data: collections = [], ...collectionsData } = useCollections();
   const {
     data: {
       links = [],
@@ -42,6 +43,10 @@ const Page: NextPageWithLayout = () => {
     },
     ...dashboardData
   } = useDashboardData();
+
+  const failed = [collectionsData, dashboardData].filter(
+    (query) => query.isLoadingError
+  );
 
   const { data: user } = useUser();
   const { data: config } = useConfig();
@@ -87,12 +92,23 @@ const Page: NextPageWithLayout = () => {
   }, [user, config]);
 
   const orderedSections = useMemo(() => {
-    return [...dashboardSections].sort((a, b) => {
+    if (dashboardData.isLoadingError) return [];
+
+    // The numbers count the collections, too
+    const sections = collectionsData.isLoadingError
+      ? dashboardSections.filter((s) => s.type !== DashboardSectionType.STATS)
+      : [...dashboardSections];
+
+    return sections.sort((a, b) => {
       const orderA = a.order ?? Number.MAX_SAFE_INTEGER;
       const orderB = b.order ?? Number.MAX_SAFE_INTEGER;
       return orderA - orderB;
     });
-  }, [dashboardSections]);
+  }, [
+    dashboardSections,
+    dashboardData.isLoadingError,
+    collectionsData.isLoadingError,
+  ]);
 
   const [newLinkModal, setNewLinkModal] = useState(false);
 
@@ -149,7 +165,12 @@ const Page: NextPageWithLayout = () => {
             />
           </div>
         </div>
-        {orderedSections[0] ? (
+        {failed[0] && (
+          <LoadFailed
+            onRetry={() => failed.forEach((query) => query.refetch())}
+          />
+        )}
+        {failed[0] || orderedSections[0] ? (
           orderedSections?.map((section, i) => (
             <Section
               key={i}

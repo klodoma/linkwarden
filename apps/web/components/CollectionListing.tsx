@@ -1,3 +1,4 @@
+import LoadFailed from "./LoadFailed";
 import React, { useEffect, useMemo, useState } from "react";
 import Tree, {
   mutateTree,
@@ -57,7 +58,12 @@ const CollectionListing = () => {
   const { active: droppableActive } = useDndContext();
   const { t } = useTranslation();
   const updateCollection = useUpdateCollection();
-  const { data: collections = [], isLoading } = useCollections();
+  const {
+    data: collections = [],
+    isLoading,
+    isLoadingError,
+    refetch,
+  } = useCollections();
 
   const { data: user } = useUser();
   const updateUser = useUpdateUser();
@@ -309,6 +315,8 @@ const CollectionListing = () => {
         <div className="skeleton h-4 w-full"></div>
       </div>
     );
+  } else if (isLoadingError) {
+    return <LoadFailed compact onRetry={() => refetch()} />;
   } else if (!tree) {
     return (
       <p className="text-neutral text-xs font-semibold truncate w-full px-2">

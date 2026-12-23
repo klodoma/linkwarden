@@ -1,3 +1,4 @@
+import LoadFailed from "@/components/LoadFailed";
 import CollectionGrid, {
   CollectionGridSection,
 } from "@/components/CollectionGrid";
@@ -22,7 +23,12 @@ import { NextPageWithLayout } from "../_app";
 
 const Page: NextPageWithLayout = () => {
   const { t } = useTranslation();
-  const { data: collections = [], isLoading } = useCollections();
+  const {
+    data: collections = [],
+    isLoading,
+    isLoadingError,
+    refetch,
+  } = useCollections();
   const [sortBy, setSortBy] = useState<Sort>(Sort.DateNewestFirst);
 
   const { data } = useSession();
@@ -113,7 +119,9 @@ const Page: NextPageWithLayout = () => {
         </div>
       </div>
 
-      {!isLoading && collections && !collections[0] ? (
+      {isLoadingError ? (
+        <LoadFailed onRetry={() => refetch()} />
+      ) : !isLoading && collections && !collections[0] ? (
         <div
           style={{ flex: "1 1 auto" }}
           className="flex flex-col gap-2 justify-center h-full w-full mx-auto p-10"

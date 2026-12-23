@@ -1,3 +1,4 @@
+import LoadFailed from "@/components/LoadFailed";
 import NoLinksFound from "@/components/NoLinksFound";
 import { useLinks } from "@linkwarden/router/links";
 import MainLayout from "@/layouts/MainLayout";
@@ -53,7 +54,8 @@ const Page: NextPageWithLayout = () => {
         </div>
       </LinkListOptions>
 
-      {!data.isLoading && links && !links[0] && (
+      {data.isLoadingError && <LoadFailed onRetry={() => data.refetch()} />}
+      {!data.isLoading && !data.isLoadingError && links && !links[0] && (
         <NoLinksFound text={t("you_have_not_added_any_links")} />
       )}
       <Links
