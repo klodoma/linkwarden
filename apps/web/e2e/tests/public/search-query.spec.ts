@@ -70,14 +70,14 @@ test.describe("Search query", () => {
     await login(page, owner);
 
     await page.goto("/search?q=" + encodeURIComponent("100%"));
-    await expect(page.getByText('Results for "100%"')).toBeVisible();
+    await expect(page.getByText("Results for: 100%")).toBeVisible();
     await expect(
       page.getByText("Discount 100% off", { exact: true }).first()
     ).toBeVisible();
 
     // "%41" must not be read as "A".
     await page.goto("/search?q=" + encodeURIComponent("%41"));
-    await expect(page.getByText('Results for "%41"')).toBeVisible();
+    await expect(page.getByText("Results for: %41")).toBeVisible();
     await expect(
       page.getByText("Code %41 sample", { exact: true }).first()
     ).toBeVisible();
@@ -102,7 +102,7 @@ test.describe("Search query", () => {
     await page.getByPlaceholder("Search for Links").press("Enter");
 
     await expect(page).toHaveURL("/search?q=" + encodeURIComponent(query));
-    await expect(page.getByText(`Results for "${query}"`)).toBeVisible();
+    await expect(page.getByText(`Results for: ${query}`)).toBeVisible();
     await expect(page.getByText(query, { exact: true }).first()).toBeVisible();
     await expect(
       page.getByText("c rust 1 at 100", { exact: true })
