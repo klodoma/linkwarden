@@ -49,6 +49,9 @@ module.exports = {
 
     // For the "layouts" directory
     "./layouts/**/*.{js,ts,jsx,tsx}",
+
+    // For the prototype (see proto/README.md)
+    ...(process.env.PROTOTYPE === "true" ? ["./proto/**/*.{ts,tsx}"] : []),
   ],
   plugins: [
     require("daisyui"),
