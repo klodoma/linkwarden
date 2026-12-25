@@ -2,6 +2,7 @@
 // register, so nothing here is, or can become, somebody's real bookmark.
 import type {
   CollectionIncludingMembersAndLinkCount,
+  CollectionLinkPreview,
   LinkIncludingShortenedCollectionAndTags,
   TagIncludingLinkCount,
 } from "@linkwarden/types/global";
@@ -203,13 +204,33 @@ export const makeLink = (
   } as LinkIncludingShortenedCollectionAndTags;
 };
 
-/** The counts shown beside collections and tags, taken from the links. */
+/** What the server sends of a collection's newest links. */
+export const previewsOf = (links: LinkIncludingShortenedCollectionAndTags[]) =>
+  [...links]
+    .sort((a, b) => (b.id as number) - (a.id as number))
+    .slice(0, 3)
+    .map(
+      ({ id, name, url, type, preview, icon, iconWeight, color, updatedAt }) =>
+        ({
+          id,
+          name,
+          url,
+          type,
+          preview,
+          icon,
+          iconWeight,
+          color,
+          updatedAt,
+        }) as CollectionLinkPreview
+    );
+
+/** The counts and previews of collections and tags, taken from the links. */
 export const recount = (world: World) => {
-  for (const collection of world.collections)
-    collection._count = {
-      links: world.links.filter((l) => l.collection.id === collection.id)
-        .length,
-    };
+  for (const collection of world.collections) {
+    const links = world.links.filter((l) => l.collection.id === collection.id);
+    collection._count = { links: links.length };
+    collection.previews = previewsOf(links);
+  }
 
   for (const tag of world.tags)
     tag._count = {

@@ -129,7 +129,14 @@ test("the bar switches the theme", async ({ page }) => {
 test("the catalogue shows each part in light and dark", async ({ page }) => {
   await page.goto("/proto/components");
 
-  for (const id of ["menu", "link-cards", "link-lists", "buttons", "forms"]) {
+  for (const id of [
+    "menu",
+    "collection-cards",
+    "link-cards",
+    "link-lists",
+    "buttons",
+    "forms",
+  ]) {
     const section = page.locator(`section#${id}`);
     await expect(section.getByTestId("panel-light").first()).toBeVisible();
     await expect(section.getByTestId("panel-dark").first()).toBeVisible();

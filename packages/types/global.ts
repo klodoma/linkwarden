@@ -43,6 +43,15 @@ export interface Member {
   user: OptionalExcluding<User, "username" | "name" | "id">;
 }
 
+// What a collection's card shows of a link in it
+export interface CollectionLinkPreview
+  extends Pick<
+    Link,
+    "id" | "name" | "url" | "type" | "preview" | "icon" | "iconWeight" | "color"
+  > {
+  updatedAt: string;
+}
+
 export interface CollectionIncludingMembersAndLinkCount
   extends Omit<Collection, "id" | "createdAt" | "ownerId" | "updatedAt"> {
   id?: number;
@@ -50,6 +59,8 @@ export interface CollectionIncludingMembersAndLinkCount
   createdAt?: string;
   updatedAt?: string;
   _count?: { links: number };
+  // The newest links in it, at most three
+  previews?: CollectionLinkPreview[];
   members: Member[];
 }
 

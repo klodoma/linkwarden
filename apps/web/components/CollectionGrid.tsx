@@ -21,8 +21,9 @@ type Row = { key: string; paddingBottom: number } & (
 // Space after a section, the page's gap-5.
 const SECTION_GAP = 20;
 
-// A card's height (min-h-[9rem] plus its border); rows are measured once drawn.
-const ESTIMATED_CARD_HEIGHT = 146;
+// A card's height (its pictures, and a name on one line); rows are measured once
+// drawn.
+const ESTIMATED_CARD_HEIGHT = 246;
 const ESTIMATED_HEADER_HEIGHT = 48;
 
 // Matches the grid classes below: one column, two from sm, three from xl, four
