@@ -62,11 +62,24 @@ module.exports = {
   ],
   theme: {
     extend: {
-      // The text sizes: xs for details, sm for menus and lists, base for text,
-      // lg for messages, and the three titles below. Titles set their weight, so
-      // they need no font-* class. New names also go in cn() (lib/utils.ts).
+      // The text sizes: xs for details, sm for menus, lists and body text,
+      // base for longer text, lg for messages, and the three titles below.
+      // Titles set their weight, so they need no font-* class. xs, sm and lg
+      // read variables (styles/globals.css) that a phone sets 1 px larger.
+      // New names also go in cn() (lib/utils.ts).
+      fontFamily: {
+        sans: [
+          '"Inter Variable"',
+          "Inter",
+          "ui-sans-serif",
+          "system-ui",
+          "sans-serif",
+        ],
+      },
       fontSize: {
-        xs: ["0.8125rem", { lineHeight: "1.125rem" }],
+        xs: ["var(--text-xs)", { lineHeight: "var(--text-xs-line)" }],
+        sm: ["var(--text-sm)", { lineHeight: "var(--text-sm-line)" }],
+        lg: ["var(--text-lg)", { lineHeight: "var(--text-lg-line)" }],
         heading: ["1.125rem", { lineHeight: "1.625rem", fontWeight: "600" }],
         title: ["1.5rem", { lineHeight: "2rem", fontWeight: "600" }],
         display: ["1.875rem", { lineHeight: "2.25rem", fontWeight: "600" }],

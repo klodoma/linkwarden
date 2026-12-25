@@ -2,6 +2,43 @@
 @tailwind components;
 @tailwind utilities;
 
+/* The type scale shared with the owner's other apps: body text 14 px, small
+   text 13 px, and on a phone (narrower than 768 px, or a short landscape touch
+   screen) text and lists 15 px and messages 19 px. Form fields are 16 px on a
+   phone, below which iOS zooms in on a tap; important, as a field's own text
+   class would otherwise win. */
+:root {
+  --text-xs: 0.8125rem;
+  --text-xs-line: 1.125rem;
+  --text-sm: 0.875rem;
+  --text-sm-line: 1.25rem;
+  --text-lg: 1.125rem;
+  --text-lg-line: 1.75rem;
+}
+
+@layer base {
+  body {
+    @apply font-sans text-sm;
+    font-feature-settings: "cv11";
+  }
+}
+
+@media (max-width: 767.98px),
+  (orientation: landscape) and (max-height: 500px) and (pointer: coarse) {
+  :root {
+    --text-sm: 0.9375rem;
+    --text-sm-line: 1.375rem;
+    --text-lg: 1.1875rem;
+    --text-lg-line: 1.75rem;
+  }
+
+  input,
+  textarea,
+  select {
+    font-size: 1rem !important;
+  }
+}
+
 [data-theme="dark"] {
   color-scheme: dark;
   --default: 82.76% 0.101277 230.317893;
