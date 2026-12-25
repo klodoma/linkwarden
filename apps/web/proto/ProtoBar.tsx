@@ -3,7 +3,6 @@ import { useUpdateUserPreference, useUser } from "@linkwarden/router/user";
 import { cn } from "@/lib/utils";
 import { CATALOGUE, proto, rememberTheme } from "./install";
 import { SCENES } from "./scenes";
-import { TILES_KEY, useTilesVariant } from "@/components/DashboardItem";
 
 export const BAR_HEIGHT = "2.25rem";
 
@@ -15,7 +14,6 @@ export default function ProtoBar() {
   const { data: user } = useUser();
   const updatePreference = useUpdateUserPreference();
 
-  const tiles = useTilesVariant();
   const inCatalogue = router.pathname === CATALOGUE;
   const page = inCatalogue ? "/dashboard" : router.asPath.split(/[?#]/)[0];
 
@@ -55,24 +53,6 @@ export default function ProtoBar() {
             </a>
           );
         })}
-      </div>
-
-      <div className="flex items-center gap-1" aria-label="Number tiles">
-        <span className="opacity-70">Tiles</span>
-        {(["current", "a", "b", "c"] as const).map((v) => (
-          <button
-            key={v}
-            type="button"
-            aria-pressed={tiles === v}
-            onClick={() => {
-              localStorage.setItem(TILES_KEY, v);
-              location.reload();
-            }}
-            className={cn(ITEM, tiles === v && ACTIVE)}
-          >
-            {v === "current" ? "Now" : v.toUpperCase()}
-          </button>
-        ))}
       </div>
 
       <div className="flex items-center gap-1 ml-auto">

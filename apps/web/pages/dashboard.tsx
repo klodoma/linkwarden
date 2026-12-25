@@ -3,11 +3,7 @@ import { ReactElement, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import React from "react";
 import { toast } from "react-hot-toast";
-import DashboardItem, {
-  StatLine,
-  StatTiles,
-  useTilesVariant,
-} from "@/components/DashboardItem";
+import DashboardItem from "@/components/DashboardItem";
 import NewLinkModal from "@/components/ModalContent/NewLinkModal";
 import PageHeader from "@/components/PageHeader";
 import getServerSideProps from "@/lib/client/getServerSideProps";
@@ -199,11 +195,11 @@ const Page: NextPageWithLayout = () => {
           ))
         ) : (
           <div className="h-full flex flex-col gap-4">
-            <div className="xl:flex flex flex-col sm:grid grid-cols-2 gap-4 xl:flex-row xl:justify-evenly xl:w-full">
-              <div className="skeleton h-20 w-full"></div>
-              <div className="skeleton h-20 w-full"></div>
-              <div className="skeleton h-20 w-full"></div>
-              <div className="skeleton h-20 w-full"></div>
+            <div className="flex gap-1.5 sm:gap-2">
+              <div className="skeleton h-9 flex-1 sm:flex-none sm:w-28"></div>
+              <div className="skeleton h-9 flex-1 sm:flex-none sm:w-28"></div>
+              <div className="skeleton h-9 flex-1 sm:flex-none sm:w-28"></div>
+              <div className="skeleton h-9 flex-1 sm:flex-none sm:w-28"></div>
             </div>
             <div className="skeleton h-full"></div>
             <div className="skeleton h-full"></div>
@@ -266,67 +262,36 @@ const Section = ({
   collectionLinks,
   setNewLinkModal,
 }: SectionProps) => {
-  const tiles = useTilesVariant();
   switch (sectionData.type) {
     case DashboardSectionType.STATS:
-      if (tiles === "c") return null;
-      if (tiles === "a" || tiles === "b") {
-        const items = [
-          {
-            name: numberOfLinks === 1 ? t("link") : t("links"),
-            value: numberOfLinks,
-            icon: "bi-link-45deg",
-            href: "/links",
-          },
-          {
-            name: collectionsLength === 1 ? t("collection") : t("collections"),
-            value: collectionsLength,
-            icon: "bi-folder",
-            href: "/collections",
-          },
-          {
-            name: numberOfTags === 1 ? t("tag") : t("tags"),
-            value: numberOfTags,
-            icon: "bi-hash",
-            href: "/tags",
-          },
-          {
-            name: t("pinned"),
-            value: numberOfPinnedLinks,
-            icon: "bi-pin-angle",
-            href: "/links/pinned",
-          },
-        ];
-        return tiles === "a" ? (
-          <StatLine items={items} />
-        ) : (
-          <StatTiles items={items} />
-        );
-      }
       return (
-        <div className="xl:flex flex flex-col sm:grid grid-cols-2 gap-3 xl:flex-row xl:justify-evenly xl:w-full">
+        <div className="flex flex-wrap gap-1.5 sm:gap-2">
           <DashboardItem
             name={numberOfLinks === 1 ? t("link") : t("links")}
             value={numberOfLinks}
             icon={"bi-link-45deg"}
+            href="/links"
           />
 
           <DashboardItem
             name={collectionsLength === 1 ? t("collection") : t("collections")}
             value={collectionsLength}
             icon={"bi-folder"}
+            href="/collections"
           />
 
           <DashboardItem
             name={numberOfTags === 1 ? t("tag") : t("tags")}
             value={numberOfTags}
             icon={"bi-hash"}
+            href="/tags"
           />
 
           <DashboardItem
             name={t("pinned")}
             value={numberOfPinnedLinks}
             icon={"bi-pin-angle"}
+            href="/links/pinned"
           />
         </div>
       );
