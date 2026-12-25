@@ -19,6 +19,7 @@ import AdminSidebar from "@/components/AdminSidebar";
 import SidebarHighlightLink from "@/components/SidebarHighlightLink";
 import { ActionIcon } from "@/components/SidebarShell";
 import CollectionCard from "@/components/CollectionCard";
+import DashboardItem from "@/components/DashboardItem";
 import { DashboardLinks } from "@/components/DashboardLinks";
 import LoadFailed from "@/components/LoadFailed";
 import NoLinksFound from "@/components/NoLinksFound";
@@ -51,6 +52,7 @@ type Theme = (typeof THEMES)[number];
 const SECTIONS = [
   ["text", "Text", TextSizes],
   ["menu", "Menu", Menus],
+  ["dashboard-numbers", "Dashboard numbers", DashboardNumbers],
   ["collection-cards", "Collection cards", CollectionCards],
   ["link-cards", "Link cards", LinkCards],
   ["link-lists", "Link lists", LinkLists],
@@ -154,6 +156,25 @@ function State({
       <figcaption className="text-xs text-neutral mb-1">{name}</figcaption>
       {children}
     </figure>
+  );
+}
+
+function DashboardNumbers() {
+  const { t } = useTranslation();
+
+  return (
+    <Both>
+      {[24, 1234, 0].map((value) => (
+        <State key={value} name={value.toLocaleString()}>
+          <DashboardItem
+            name={t("links")}
+            value={value}
+            icon="bi-link-45deg"
+            href="/links"
+          />
+        </State>
+      ))}
+    </Both>
   );
 }
 

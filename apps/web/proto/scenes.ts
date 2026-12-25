@@ -1,4 +1,4 @@
-import { emptyWorld, longWorld, normalWorld, World } from "./world";
+import { bigWorld, emptyWorld, longWorld, normalWorld, World } from "./world";
 
 export type Scene = {
   id: string;
@@ -22,6 +22,12 @@ export const SCENES: Scene[] = [
     title: "Empty",
     hint: "A new account, nothing saved yet",
     world: emptyWorld,
+  },
+  {
+    id: "big",
+    title: "Thousands",
+    hint: "1,234 links, 1,234 tags: the widest numbers",
+    world: bigWorld,
   },
   {
     id: "loading",
