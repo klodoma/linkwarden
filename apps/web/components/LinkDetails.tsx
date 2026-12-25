@@ -280,7 +280,7 @@ export default function LinkDetails({
 
         <div className="sm:px-8 p-5 pb-8 pt-2">
           {mode === "view" && (
-            <div className="text-xl mt-2 pr-7">
+            <div className="text-heading mt-2 pr-7">
               <p
                 className={clsx("relative w-fit", !link.name && "text-neutral")}
               >
@@ -572,10 +572,10 @@ export default function LinkDetails({
                       size={30}
                     />
 
-                    <p className="text-center text-xl">
+                    <p className="text-center text-lg">
                       {t("preservation_in_queue")}
                     </p>
-                    <p className="text-center text-lg">
+                    <p className="text-center text-base">
                       {t("check_back_later")}
                     </p>
                   </div>

@@ -85,9 +85,7 @@ const Page: NextPageWithLayout = () => {
     <>
       <div className="flex items-center gap-2">
         <i className="bi-credit-card text-primary text-2xl"></i>
-        <p className="capitalize text-3xl font-thin inline">
-          {t("billing_settings")}
-        </p>
+        <p className="capitalize text-title inline">{t("billing_settings")}</p>
       </div>
 
       <Separator className="my-3" />
@@ -127,7 +125,7 @@ const Page: NextPageWithLayout = () => {
           </div>
 
           <div className="flex items-center gap-2 w-full rounded-md h-8 mt-5">
-            <p className="truncate w-full pr-7 text-3xl font-thin">
+            <p className="truncate w-full pr-7 text-title">
               {t("manage_seats")}
             </p>
           </div>
@@ -179,7 +177,7 @@ const Page: NextPageWithLayout = () => {
 
           <div className="border rounded-md shadow border-neutral-content">
             <table className="table bg-base-300 rounded-md">
-              <thead>
+              <thead className="text-xs">
                 <tr className="sm:table-row hidden border-b-neutral-content">
                   {config?.EMAIL_PROVIDER && (
                     <th>{t("email")}</th>

@@ -1,6 +1,11 @@
 import { pointerWithin, rectIntersection } from "@dnd-kit/core";
 import { clsx, type ClassValue } from "clsx";
-import { twMerge } from "tailwind-merge";
+import { extendTailwindMerge } from "tailwind-merge";
+
+// Without this, text-title and the like count as colors, and one drops the other
+const twMerge = extendTailwindMerge({
+  extend: { theme: { text: ["heading", "title", "display"] } },
+});
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));

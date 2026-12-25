@@ -72,7 +72,7 @@ export default function InviteModal({ onClose }: Props) {
 
   return (
     <Modal toggleModal={onClose}>
-      <p className="text-xl font-thin">{t("invite_user")}</p>
+      <p className="text-heading">{t("invite_user")}</p>
 
       <Separator className="my-3" />
 

@@ -233,7 +233,7 @@ const Page: NextPageWithLayout = () => {
               />
             )}
 
-            <p className="sm:text-3xl text-2xl w-full py-1 break-words hyphens-auto font-thin">
+            <p className="text-title w-full py-1 break-words hyphens-auto">
               {activeCollection?.name}
             </p>
           </div>

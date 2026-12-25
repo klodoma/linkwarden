@@ -33,9 +33,7 @@ const Page: NextPageWithLayout = () => {
     <>
       <div className="flex items-center gap-2">
         <i className="bi-key text-primary text-2xl"></i>
-        <p className="capitalize text-3xl font-thin inline">
-          {t("access_tokens")}
-        </p>
+        <p className="capitalize text-title inline">{t("access_tokens")}</p>
       </div>
 
       <Separator className="my-3" />
@@ -55,7 +53,7 @@ const Page: NextPageWithLayout = () => {
 
         {tokens.length > 0 && (
           <table className="table mt-2 overflow-x-auto">
-            <thead>
+            <thead className="text-xs">
               <tr>
                 <th>{t("name")}</th>
                 <th>{t("created")}</th>

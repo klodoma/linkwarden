@@ -49,6 +49,7 @@ const THEMES = ["light", "dark"] as const;
 type Theme = (typeof THEMES)[number];
 
 const SECTIONS = [
+  ["text", "Text", TextSizes],
   ["menu", "Menu", Menus],
   ["collection-cards", "Collection cards", CollectionCards],
   ["link-cards", "Link cards", LinkCards],
@@ -466,6 +467,33 @@ const VARIANTS: NonNullable<ButtonProps["variant"]>[] = [
   "simple",
   "link",
 ];
+
+const TEXT_SIZES = [
+  ["text-display", "Dashboard numbers"],
+  ["text-title", "Page titles"],
+  ["text-heading", "Dialog titles"],
+  ["text-lg", "Messages, such as an empty list"],
+  ["text-base", "Text and forms"],
+  ["text-sm font-semibold", "The menu's open entry"],
+  ["text-sm font-medium", "The menu's other entries"],
+  ["text-sm", "Lists and cards"],
+  ["text-xs text-neutral", "Details: dates, counts, addresses"],
+];
+
+function TextSizes() {
+  return (
+    <Both>
+      <div className="flex flex-col gap-2">
+        {TEXT_SIZES.map(([size, use]) => (
+          <div key={size}>
+            <p className={size}>{use}</p>
+            <p className="text-xs text-neutral">{size}</p>
+          </div>
+        ))}
+      </div>
+    </Both>
+  );
+}
 
 function Buttons() {
   return (

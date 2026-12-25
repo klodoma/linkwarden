@@ -130,6 +130,7 @@ test("the catalogue shows each part in light and dark", async ({ page }) => {
   await page.goto("/proto/components");
 
   for (const id of [
+    "text",
     "menu",
     "collection-cards",
     "link-cards",

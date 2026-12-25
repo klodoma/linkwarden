@@ -62,7 +62,7 @@ export default function DeleteOwnAccountModal({ onClose }: Props) {
 
   return (
     <Modal toggleModal={onClose}>
-      <p className="text-xl font-thin text-red-500">{t("delete_account")}</p>
+      <p className="text-heading text-red-500">{t("delete_account")}</p>
 
       <Separator className="my-3" />
 

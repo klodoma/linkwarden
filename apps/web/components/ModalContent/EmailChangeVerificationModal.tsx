@@ -25,7 +25,7 @@ export default function EmailChangeVerificationModal({
 
   return (
     <Modal toggleModal={onClose}>
-      <p className="text-xl font-thin">{t("confirm_password")}</p>
+      <p className="text-heading">{t("confirm_password")}</p>
 
       <Separator className="my-3" />
 

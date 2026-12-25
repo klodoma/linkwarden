@@ -247,9 +247,7 @@ const Page: NextPageWithLayout = () => {
     <>
       <div className="flex items-center gap-2">
         <i className="bi-palette text-primary text-2xl"></i>
-        <p className="capitalize text-3xl font-thin inline">
-          {t("preferences")}
-        </p>
+        <p className="capitalize text-title inline">{t("preferences")}</p>
       </div>
 
       <Separator className="my-3" />
@@ -302,7 +300,7 @@ const Page: NextPageWithLayout = () => {
                   }`}
                 >
                   <i className={`${icon} sm:text-3xl text-lg`}></i>
-                  <p className="ml-2 sm:text-xl text-lg">{label}</p>
+                  <p className="ml-2 text-lg">{label}</p>
                 </span>
               </div>
             ))}
@@ -338,9 +336,7 @@ const Page: NextPageWithLayout = () => {
           <div>
             <div className="flex items-center gap-2">
               <i className="bi-cpu text-primary text-2xl"></i>
-              <p className="capitalize text-3xl font-thin inline">
-                {t("ai_settings")}
-              </p>
+              <p className="capitalize text-title inline">{t("ai_settings")}</p>
             </div>
 
             <Separator className="my-3" />
@@ -471,7 +467,7 @@ const Page: NextPageWithLayout = () => {
         <div>
           <div className="flex items-center gap-2">
             <i className="bi-archive text-primary text-2xl"></i>
-            <p className="capitalize text-3xl font-thin inline">
+            <p className="capitalize text-title inline">
               {t("archive_settings")}
             </p>
           </div>
@@ -600,9 +596,7 @@ const Page: NextPageWithLayout = () => {
         <div>
           <div className="flex items-center gap-2">
             <i className="bi-link-45deg text-primary text-2xl"></i>
-            <p className="capitalize text-3xl font-thin inline">
-              {t("link_settings")}
-            </p>
+            <p className="capitalize text-title inline">{t("link_settings")}</p>
           </div>
 
           <Separator className="my-3" />
@@ -732,9 +726,7 @@ const Page: NextPageWithLayout = () => {
           <div>
             <div className="flex items-center gap-2">
               <i className="bi-shield-check text-primary text-2xl"></i>
-              <p className="capitalize text-3xl font-thin inline">
-                {t("privacy")}
-              </p>
+              <p className="capitalize text-title inline">{t("privacy")}</p>
             </div>
 
             <Separator className="my-3" />

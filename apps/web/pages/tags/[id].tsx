@@ -149,7 +149,7 @@ const Page: NextPageWithLayout = () => {
         links={links}
       >
         <div className="flex gap-3 items-center">
-          <div className="flex gap-2 items-center font-thin">
+          <div className="flex gap-2 items-center">
             <i className="bi-hash text-primary text-3xl" />
 
             {renameTag ? (
@@ -157,7 +157,7 @@ const Page: NextPageWithLayout = () => {
                 <input
                   type="text"
                   autoFocus
-                  className="sm:text-3xl text-xl bg-transparent h-10 w-3/4 outline-none border-b border-b-neutral-content"
+                  className="text-title bg-transparent h-10 w-3/4 outline-none border-b border-b-neutral-content"
                   value={newTagName}
                   onChange={(e) => setNewTagName(e.target.value)}
                 />
@@ -170,7 +170,7 @@ const Page: NextPageWithLayout = () => {
               </form>
             ) : (
               <>
-                <p className="sm:text-3xl text-xl">{activeTag?.name}</p>
+                <p className="text-title">{activeTag?.name}</p>
                 <div className="relative">
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
@@ -221,7 +221,7 @@ const Page: NextPageWithLayout = () => {
           style={{ flex: "1 1 auto" }}
           className="flex flex-col gap-2 justify-center h-full w-full mx-auto p-10"
         >
-          <p className="text-center text-xl">{t("this_tag_has_no_links")}</p>
+          <p className="text-center text-lg">{t("this_tag_has_no_links")}</p>
           <p className="text-center mx-auto max-w-96 w-fit text-neutral text-sm">
             {t("this_tag_has_no_links_desc")}
           </p>

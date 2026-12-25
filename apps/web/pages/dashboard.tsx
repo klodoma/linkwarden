@@ -152,9 +152,9 @@ const Page: NextPageWithLayout = () => {
     <>
       <div className="p-3 flex flex-col gap-3 grow">
         <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2 text-2xl drop-shadow">
-            <i className="bi-house-fill text-primary" />
-            <p className="font-thin">{t("dashboard")}</p>
+          <div className="flex items-center gap-2 drop-shadow">
+            <i className="bi-house-fill text-primary text-2xl" />
+            <p className="text-title">{t("dashboard")}</p>
           </div>
           <div className="flex items-center gap-2">
             <DashboardLayoutDropdown />
@@ -320,7 +320,7 @@ const Section = ({
             />
           ) : (
             <div className="grow flex flex-col gap-2 justify-center border border-solid border-neutral-content w-full mx-auto p-10 rounded-xl bg-base-200 bg-gradient-to-tr from-neutral-content/70 to-50% to-base-200">
-              <p className="text-center text-xl">
+              <p className="text-center text-lg">
                 {t("view_added_links_here")}
               </p>
               <p className="text-center mx-auto max-w-96 w-fit text-neutral text-sm mt-2">
@@ -382,7 +382,7 @@ const Section = ({
             ) : (
               <div className="grow flex flex-col gap-2 justify-center border border-solid border-neutral-content w-full mx-auto p-10 rounded-xl bg-base-200 bg-gradient-to-tr from-neutral-content/70 to-50% to-base-200">
                 <i className="bi-pin mx-auto text-6xl text-primary"></i>
-                <p className="text-center text-xl">
+                <p className="text-center text-lg">
                   {t("pin_favorite_links_here")}
                 </p>
                 <p className="text-center mx-auto max-w-96 w-fit text-neutral text-sm">
@@ -415,7 +415,9 @@ const Section = ({
                     ></i>
                   )}
                   <div>
-                    <p className="capitalize font-thin">{collection.name}</p>
+                    <p className="capitalize font-semibold">
+                      {collection.name}
+                    </p>
                   </div>
                 </div>
               </div>
@@ -450,7 +452,7 @@ const Section = ({
               ) : (
                 <div className="grow flex flex-col gap-2 justify-center border border-solid border-neutral-content w-full mx-auto p-10 rounded-xl bg-base-200 bg-gradient-to-tr from-neutral-content/70 to-50% to-base-200 min-h-72">
                   <i className="bi-folder mx-auto text-6xl text-primary"></i>
-                  <p className="text-center text-xl">
+                  <p className="text-center text-lg">
                     {t("no_link_in_collection")}
                   </p>
                   <p className="text-center mx-auto max-w-96 w-fit text-neutral text-sm">

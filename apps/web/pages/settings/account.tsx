@@ -166,9 +166,7 @@ const Page: NextPageWithLayout = () => {
     <>
       <div className="flex items-center gap-2">
         <i className="bi-person text-primary text-2xl"></i>
-        <p className="capitalize text-3xl font-thin inline">
-          {t("accountSettings")}
-        </p>
+        <p className="capitalize text-title inline">{t("accountSettings")}</p>
       </div>
 
       <Separator className="my-3" />
@@ -301,9 +299,7 @@ const Page: NextPageWithLayout = () => {
         <div>
           <div className="flex items-center gap-2">
             <i className="bi-arrow-down-up text-primary text-2xl"></i>
-            <p className="capitalize text-3xl font-thin inline">
-              {t("import_export")}
-            </p>
+            <p className="capitalize text-title inline">{t("import_export")}</p>
           </div>
 
           <Separator className="my-3" />
@@ -328,7 +324,7 @@ const Page: NextPageWithLayout = () => {
 
         <div>
           <div className="flex items-center gap-2 w-full rounded-md h-8">
-            <p className="text-red-500 dark:text-red-500 truncate w-full pr-7 text-3xl font-thin">
+            <p className="text-red-500 dark:text-red-500 truncate w-full pr-7 text-title">
               {t("delete_account")}
             </p>
           </div>

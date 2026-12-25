@@ -34,7 +34,7 @@ export default function LoadFailed({ onRetry, compact }: Props) {
       className="grow flex flex-col gap-2 justify-center w-full mx-auto p-10"
     >
       <i className="bi-cloud-slash mx-auto text-6xl text-neutral"></i>
-      <p className="text-center text-xl">{t("load_failed")}</p>
+      <p className="text-center text-lg">{t("load_failed")}</p>
       <p className="text-center mx-auto max-w-96 w-fit text-neutral text-sm">
         {t("load_failed_desc")}
       </p>

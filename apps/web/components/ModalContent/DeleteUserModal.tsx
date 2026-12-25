@@ -41,7 +41,7 @@ export default function DeleteUserModal({ onClose, userId }: Props) {
 
   return (
     <Modal toggleModal={onClose}>
-      <p className="text-xl font-thin text-red-500">
+      <p className="text-heading text-red-500">
         {isAdmin ? t("delete_user") : t("remove_user")}
       </p>
 

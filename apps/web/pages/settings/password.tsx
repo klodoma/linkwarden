@@ -61,7 +61,7 @@ const Page: NextPageWithLayout = () => {
     <>
       <div className="flex items-center gap-2">
         <i className="bi-lock text-primary text-2xl"></i>
-        <p className="capitalize text-3xl font-thin inline">
+        <p className="capitalize text-title inline">
           {canCreatePassword ? t("create_password") : t("change_password")}
         </p>
       </div>

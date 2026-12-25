@@ -44,7 +44,7 @@ export default function DeleteRssSubscriptionModal({
 
   return (
     <Modal toggleModal={onClose}>
-      <p className="text-xl font-thin text-red-500">{t("delete_link")}</p>
+      <p className="text-heading text-red-500">{t("delete_link")}</p>
 
       <Separator className="my-3" />
 
