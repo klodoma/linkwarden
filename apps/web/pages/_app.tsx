@@ -1,4 +1,5 @@
 import React, { ReactElement, ReactNode, useEffect, useMemo } from "react";
+import "@fontsource-variable/inter";
 import "@/styles/globals.css";
 import "bootstrap-icons/font/bootstrap-icons.css";
 import type { AppProps } from "next/app";

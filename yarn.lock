@@ -3643,6 +3643,13 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@fontsource-variable/inter@npm:^5":
+  version: 5.3.2
+  resolution: "@fontsource-variable/inter@npm:5.3.2"
+  checksum: 10c0/611eb8eb357bd8379c4ae65fa791876c22c1044c9516916a043bc1b99da1858b3b9082221c4bcbd8c186d6b88687f1cf93a0ed58c1216e5d145112995cf2e771
+  languageName: node
+  linkType: hard
+
 "@fregante/relaxed-json@npm:2.0.0":
   version: 2.0.0
   resolution: "@fregante/relaxed-json@npm:2.0.0"
@@ -5164,6 +5171,7 @@ __metadata:
     "@dnd-kit/modifiers": "npm:^9.0.0"
     "@dnd-kit/sortable": "npm:^10.0.0"
     "@dnd-kit/utilities": "npm:^3.2.2"
+    "@fontsource-variable/inter": "npm:^5"
     "@headlessui/react": "npm:^1.7.15"
     "@linkwarden/filesystem": "npm:*"
     "@linkwarden/lib": "npm:*"
