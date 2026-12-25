@@ -14,6 +14,10 @@ const BROWSER_LIFECYCLE = (
 ).toLowerCase();
 const BROWSER_IDLE_TIMEOUT_MS = 60_000;
 
+// archiveHandler preserves nothing then, so no browser has to be installed
+const BROWSER_DISABLED =
+  (process.env.DISABLE_BROWSER || process.env.DISABLE_PRESERVATION) === "true";
+
 // Blue console output
 const logInfo = (message: string) => console.log("\x1b[34m%s\x1b[0m", message);
 
@@ -25,7 +29,9 @@ const launchingMessage = () =>
 export async function linkProcessing(interval = 10) {
   logInfo("Starting link processing...");
 
-  if (BROWSER_LIFECYCLE === "on-demand") {
+  if (BROWSER_DISABLED) {
+    await linkProcessingWithoutBrowser(interval);
+  } else if (BROWSER_LIFECYCLE === "on-demand") {
     await linkProcessingOnDemand(interval);
   } else {
     await linkProcessingPersistent(interval);
@@ -35,7 +41,7 @@ export async function linkProcessing(interval = 10) {
 // Archive a batch of links concurrently, then report how many remain.
 async function processBatch(
   links: LinkWithCollectionOwnerAndTags[],
-  browser: Browser,
+  browser: Browser | null,
   onDisconnect: () => void | Promise<void>
 ) {
   await Promise.allSettled(
@@ -55,7 +61,7 @@ async function processBatch(
           error
         );
 
-        if (!browser.isConnected?.()) {
+        if (browser && !browser.isConnected?.()) {
           await onDisconnect();
         }
       }
@@ -69,6 +75,19 @@ async function processBatch(
       links.length === 1 ? "" : "s"
     }, ${unprocessedLinkCount} left.`
   );
+}
+
+async function linkProcessingWithoutBrowser(interval: number) {
+  while (true) {
+    const links = await getLinkBatchFairly({
+      maxBatchLinks: ARCHIVE_TAKE_COUNT,
+      mode: "links",
+    });
+
+    if (links.length > 0) await processBatch(links, null, () => {});
+
+    await delay(interval);
+  }
 }
 
 async function linkProcessingPersistent(interval: number) {

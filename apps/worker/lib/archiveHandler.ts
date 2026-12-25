@@ -35,7 +35,7 @@ const BROWSER_TIMEOUT = Number(process.env.BROWSER_TIMEOUT) || 5;
 
 export default async function archiveHandler(
   link: LinkWithCollectionOwnerAndTags,
-  browser: Browser
+  browser: Browser | null
 ) {
   const user = link.collection?.owner;
 
@@ -57,6 +57,7 @@ export default async function archiveHandler(
 
   if (
     skipPreservation ||
+    !browser ||
     (!link.url?.startsWith("http://") && !link.url?.startsWith("https://"))
   ) {
     await prisma.link.update({
