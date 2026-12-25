@@ -41,7 +41,9 @@ export default function SidebarHighlightLink({
               className={cn(
                 active ? "bg-primary/20" : "hover:bg-neutral/20",
                 "group transition-colors cursor-pointer flex items-center gap-2 capitalize",
-                sidebarIsCollapsed ? "rounded-md h-8 w-8" : "rounded-lg px-3"
+                sidebarIsCollapsed
+                  ? "rounded-md h-8 w-8"
+                  : "rounded-lg h-8 px-3"
               )}
             >
               {sidebarIsCollapsed ? (
@@ -83,7 +85,14 @@ export default function SidebarHighlightLink({
                 </span>
               )}
               {!sidebarIsCollapsed && (
-                <p className="truncate w-full font-bold text-xs">{title}</p>
+                <p
+                  className={cn(
+                    "truncate w-full text-sm",
+                    active ? "font-semibold" : "font-medium"
+                  )}
+                >
+                  {title}
+                </p>
               )}
             </div>
           </Link>

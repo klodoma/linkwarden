@@ -16,7 +16,7 @@ export default function SurveyModal({ onClose, submit }: Props) {
 
   return (
     <Modal toggleModal={onClose}>
-      <p className="text-xl font-thin">{t("quick_survey")}</p>
+      <p className="text-heading">{t("quick_survey")}</p>
 
       <Separator className="my-3" />
 

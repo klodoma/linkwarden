@@ -362,7 +362,7 @@ const ViewAllItem = ({
   <div ref={provided.innerRef} {...provided.draggableProps} className="mb-1">
     <Link
       href={data.viewAllHref}
-      className="flex items-center h-7 pl-5 pr-2 rounded-md text-xs text-neutral hover:bg-neutral/20 duration-100"
+      className="flex items-center h-8 pl-5 pr-2 rounded-md text-xs text-neutral hover:bg-neutral/20 duration-100"
     >
       {data.label}
     </Link>
@@ -440,7 +440,7 @@ const CollectionItem = ({
             {...provided.dragHandleProps}
           >
             <div
-              className={`cursor-pointer flex items-center gap-2 w-full pl-5 rounded-md`}
+              className={`cursor-pointer flex items-center gap-2 w-full h-8 pl-5 rounded-md group-hover:pr-5 group-focus-within:pr-5`}
             >
               {collection.icon ? (
                 <Icon
@@ -457,7 +457,16 @@ const CollectionItem = ({
                 ></i>
               )}
 
-              <p className="truncate w-full text-xs pr-8">{collection.name}</p>
+              <p
+                className={cn(
+                  "truncate w-full text-sm",
+                  currentPath === `/collections/${collection.id}`
+                    ? "font-semibold"
+                    : "font-medium"
+                )}
+              >
+                {collection.name}
+              </p>
 
               {collection.isPublic && (
                 <i
@@ -465,7 +474,7 @@ const CollectionItem = ({
                   title="This collection is being shared publicly."
                 ></i>
               )}
-              <div className="drop-shadow text-neutral text-xs pr-6 group-hover:hidden">
+              <div className="drop-shadow text-neutral text-xs group-hover:hidden group-focus-within:hidden">
                 {collection._count?.links}
               </div>
             </div>

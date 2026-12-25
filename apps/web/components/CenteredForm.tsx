@@ -35,12 +35,12 @@ export default function CenteredForm({
           priority
         />
         {header && (
-          <p className="text-2xl text-black dark:text-white text-center font-semibold">
+          <p className="text-title text-black dark:text-white text-center">
             {header}
           </p>
         )}
         {text && (
-          <p className="text-lg max-w-[30rem] min-w-80 w-full mx-auto px-2 font-light text-center">
+          <p className="text-lg max-w-[30rem] min-w-80 w-full mx-auto px-2 text-center">
             {text}
           </p>
         )}

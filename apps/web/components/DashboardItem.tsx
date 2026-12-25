@@ -14,7 +14,7 @@ export default function dashboardItem({
       </div>
       <div className="ml-4 flex flex-col justify-center">
         <p className="text-neutral text-xs tracking-wider text-right">{name}</p>
-        <p className="font-thin text-4xl text-primary mt-0.5 text-right">
+        <p className="text-display text-primary mt-0.5 text-right">
           {value || 0}
         </p>
       </div>

@@ -24,7 +24,7 @@ export default function ConfirmationModal({
 
   return (
     <Modal toggleModal={() => toggleModal()} className={className}>
-      <p className="text-xl font-thin">{title}</p>
+      <p className="text-heading">{title}</p>
       <Separator className="mb-3 mt-1" />
       {children}
       <div className="w-full flex items-center justify-end gap-2 mt-3">

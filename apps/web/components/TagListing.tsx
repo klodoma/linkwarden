@@ -13,7 +13,7 @@ interface TagListingProps {
 }
 
 // A tag row's height until rows are measured.
-const ESTIMATED_TAG_ROW_HEIGHT = 28;
+const ESTIMATED_TAG_ROW_HEIGHT = 32;
 
 export default function TagListing({ tags, active }: TagListingProps) {
   const { active: droppableActive } = useDndContext();
@@ -50,11 +50,18 @@ export default function TagListing({ tags, active }: TagListingProps) {
                   : droppableActive
                     ? "select-none"
                     : "hover:bg-neutral/20",
-                "duration-100 px-2 cursor-pointer flex items-center gap-2 w-full rounded-md"
+                "duration-100 h-8 px-2 cursor-pointer flex items-center gap-2 w-full rounded-md"
               )}
             >
               <i className="bi-hash text-lg text-primary drop-shadow"></i>
-              <p className="truncate w-full pr-7 text-sm">{e.name}</p>
+              <p
+                className={cn(
+                  "truncate w-full text-sm",
+                  active === `/tags/${e.id}` ? "font-semibold" : "font-medium"
+                )}
+              >
+                {e.name}
+              </p>
               <div className="drop-shadow text-neutral text-xs">
                 {e._count?.links}
               </div>

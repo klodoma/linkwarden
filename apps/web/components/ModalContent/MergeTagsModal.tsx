@@ -50,7 +50,7 @@ export default function MergeTagsModal({
 
   return (
     <Modal toggleModal={onClose}>
-      <p className="text-xl font-thin">
+      <p className="text-heading">
         {t("merge_count_tags", { count: selectedTags.length })}
       </p>
 

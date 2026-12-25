@@ -67,9 +67,7 @@ const Page: NextPageWithLayout = () => {
     <>
       <div className="flex items-center gap-2">
         <i className="bi-gear-wide-connected text-primary text-2xl"></i>
-        <p className="capitalize text-3xl font-thin inline">
-          {t("background_jobs")}
-        </p>
+        <p className="capitalize text-title inline">{t("background_jobs")}</p>
       </div>
 
       <Separator className="my-3" />
@@ -77,7 +75,7 @@ const Page: NextPageWithLayout = () => {
       <p>{t("background_jobs_desc")}</p>
 
       <div className="flex items-center gap-2 my-3">
-        <p className="capitalize text-2xl font-thin inline">
+        <p className="capitalize text-title inline">
           {t("link_preservation_job")}
         </p>
       </div>
@@ -124,7 +122,7 @@ const Page: NextPageWithLayout = () => {
       </div>
 
       <div className="flex items-center gap-2 my-3">
-        <p className="capitalize text-2xl font-thin inline">
+        <p className="capitalize text-title inline">
           {t("search_indexing_job")}
         </p>
       </div>

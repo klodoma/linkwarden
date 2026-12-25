@@ -48,7 +48,7 @@ const Page: NextPageWithLayout = () => {
         <div className={clsx("flex items-center gap-3")}>
           <i className={`bi-link-45deg text-primary text-3xl drop-shadow`}></i>
           <div>
-            <p className="text-2xl capitalize font-thin">{t("all_links")}</p>
+            <p className="text-title capitalize">{t("all_links")}</p>
             <p className="text-xs sm:text-sm">{t("all_links_desc")}</p>
           </div>
         </div>

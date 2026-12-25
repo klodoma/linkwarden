@@ -32,7 +32,7 @@ const UserListing: React.FC<UserListingProps> = ({
   return (
     <div className="overflow-x-auto whitespace-nowrap w-full">
       <table className="table w-full">
-        <thead>
+        <thead className="text-xs">
           <tr>
             <th></th>
             <th>{t("username")}</th>

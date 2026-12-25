@@ -11,7 +11,7 @@ module.exports = {
           "primary-content": "#ffffff",
           secondary: "#0891b2",
           accent: "#6d28d9",
-          neutral: "#6b7280",
+          neutral: "#4b5563",
           "neutral-content": "#d1d5db",
           "base-100": "#ffffff",
           "base-200": "#f3f4f6",
@@ -28,7 +28,7 @@ module.exports = {
           "primary-content": "#000000",
           secondary: "#22d3ee",
           accent: "#6d28d9",
-          neutral: "#9ca3af",
+          neutral: "#b6bcc6",
           "neutral-content": "#404040",
           "base-100": "#171717",
           "base-200": "#262626",
@@ -62,6 +62,15 @@ module.exports = {
   ],
   theme: {
     extend: {
+      // The text sizes: xs for details, sm for menus and lists, base for text,
+      // lg for messages, and the three titles below. Titles set their weight, so
+      // they need no font-* class. New names also go in cn() (lib/utils.ts).
+      fontSize: {
+        xs: ["0.8125rem", { lineHeight: "1.125rem" }],
+        heading: ["1.125rem", { lineHeight: "1.625rem", fontWeight: "600" }],
+        title: ["1.5rem", { lineHeight: "2rem", fontWeight: "600" }],
+        display: ["1.875rem", { lineHeight: "2.25rem", fontWeight: "600" }],
+      },
       colors: {
         border: daisyuiColorObj["neutral-content"],
         input: daisyuiColorObj["base-content"],

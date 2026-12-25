@@ -114,7 +114,7 @@ export default function EditCollectionSharingModal({
 
   return (
     <Modal toggleModal={onClose}>
-      <p className="text-xl font-thin">
+      <p className="text-heading">
         {permissions === true && !isPublicRoute
           ? t("share_and_collaborate")
           : t("team")}

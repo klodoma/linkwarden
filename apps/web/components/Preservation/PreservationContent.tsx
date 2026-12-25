@@ -175,8 +175,8 @@ export const PreservationContent: React.FC<Props> = ({ link, format }) => {
             )}
             {monolithError ? (
               <div className="w-full h-[calc(100vh-3.1rem)] flex flex-col justify-center p-10">
-                <p className="text-center text-2xl font-bold">Error</p>
-                <p className="text-center text-lg">{monolithError}</p>
+                <p className="text-center text-title">Error</p>
+                <p className="text-center text-base">{monolithError}</p>
               </div>
             ) : (
               monolithUrl && (
@@ -259,8 +259,8 @@ export const PreservationContent: React.FC<Props> = ({ link, format }) => {
         renderFormat()
       ) : link[getLinkTypeFromFormat(format)] === "unavailable" ? (
         <div className="w-full h-[calc(100vh-3.1rem)] flex flex-col justify-center p-10">
-          <p className="text-center text-2xl font-bold">404</p>
-          <p className="text-center text-lg">Format not available...</p>
+          <p className="text-center text-title">404</p>
+          <p className="text-center text-base">Format not available...</p>
         </div>
       ) : (
         <div
@@ -271,8 +271,8 @@ export const PreservationContent: React.FC<Props> = ({ link, format }) => {
             className="mx-auto mb-3"
             size={30}
           />
-          <p className="text-center text-xl">{t("preservation_in_queue")}</p>
-          <p className="text-center text-lg">{t("check_back_later")}</p>
+          <p className="text-center text-lg">{t("preservation_in_queue")}</p>
+          <p className="text-center text-base">{t("check_back_later")}</p>
         </div>
       )}
     </div>

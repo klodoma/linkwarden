@@ -281,7 +281,7 @@ const Page: NextPageWithLayout = () => {
           style={{ flex: "1 1 auto" }}
           className="flex flex-col gap-2 justify-center h-full w-full mx-auto p-10"
         >
-          <p className="text-center text-xl">{t("create_your_first_tag")}</p>
+          <p className="text-center text-lg">{t("create_your_first_tag")}</p>
           <p className="text-center mx-auto max-w-96 w-fit text-neutral text-sm">
             {t("create_your_first_tag_desc")}
           </p>

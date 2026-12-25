@@ -63,7 +63,7 @@ export default function NewRssSubscriptionModal({ onClose }: Props) {
   return (
     <Modal toggleModal={onClose}>
       <>
-        <p className="text-xl font-thin">{t("create_rss_subscription")}</p>
+        <p className="text-heading">{t("create_rss_subscription")}</p>
 
         <Separator className="my-3" />
 

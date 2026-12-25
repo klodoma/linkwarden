@@ -31,9 +31,7 @@ const Page: NextPageWithLayout = () => {
     <>
       <div className="flex items-center gap-2">
         <i className="bi-rss text-primary text-2xl"></i>
-        <p className="capitalize text-3xl font-thin inline">
-          {t("rss_subscriptions")}
-        </p>
+        <p className="capitalize text-title inline">{t("rss_subscriptions")}</p>
       </div>
 
       <Separator className="my-3" />
@@ -56,7 +54,7 @@ const Page: NextPageWithLayout = () => {
         </Button>
         {rssSubscriptions.length > 0 && (
           <table className="table mt-2 overflow-x-auto">
-            <thead>
+            <thead className="text-xs">
               <tr>
                 <th>{t("name")}</th>
                 <th>{t("link")}</th>

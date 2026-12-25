@@ -114,7 +114,7 @@ export default function Subscribe() {
         </div>
 
         <div className="flex flex-col gap-2 justify-center items-center min-h-36">
-          <p className="text-3xl">
+          <p className="text-display">
             ${plan === Plan.monthly ? "4" : "3"}
             <span className="text-base text-neutral">/mo</span>
           </p>
@@ -127,7 +127,7 @@ export default function Subscribe() {
 
           {/* {REQUIRE_CC || daysLeft > 0 ? (
             <fieldset className="w-full max-h-fit flex-col flex gap-2 px-4 pb-4 pt-2 rounded-xl border border-neutral-content">
-              <legend className="w-fit font-extralight px-2 border border-neutral-content rounded-xl text-xl">
+              <legend className="w-fit px-2 border border-neutral-content rounded-xl text-heading">
                 {t("total")}
               </legend>
 

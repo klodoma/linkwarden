@@ -70,7 +70,7 @@ export default function BulkEditLinksModal({ onClose }: Props) {
 
   return (
     <Modal toggleModal={onClose}>
-      <p className="text-xl font-thin">
+      <p className="text-heading">
         {selectionCount === 1
           ? t("edit_link")
           : t("edit_links", { count: selectionCount })}

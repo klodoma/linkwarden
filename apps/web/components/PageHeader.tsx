@@ -22,7 +22,9 @@ export default function PageHeader({
         className={cn("text-primary drop-shadow", icon, !sm && "text-2xl")}
       ></i>
       <div>
-        <p className={cn("capitalize font-thin", !sm && "text-2xl")}>{title}</p>
+        <p className={cn("capitalize", sm ? "font-semibold" : "text-title")}>
+          {title}
+        </p>
         <p className="text-xs sm:text-sm">{description}</p>
       </div>
     </div>
