@@ -6,6 +6,8 @@ import CollectionListing from "@/components/CollectionListing";
 import { useTranslation } from "next-i18next";
 import { useCollections } from "@linkwarden/router/collections";
 import { useTags } from "@linkwarden/router/tags";
+import { useDashboardData } from "@linkwarden/router/dashboardData";
+import { useTilesVariant } from "@/components/DashboardItem";
 import LoadFailed from "@/components/LoadFailed";
 import TagListing from "./TagListing";
 import { Button } from "./ui/button";
@@ -62,6 +64,20 @@ export default function Sidebar({
   const [uploadFileModal, setUploadFileModal] = useState(false);
 
   const { data: collections } = useCollections();
+  const tilesVariant = useTilesVariant();
+  const { data: stats } = useDashboardData();
+  const counts =
+    tilesVariant === "c" && collections && stats
+      ? {
+          links: collections.reduce(
+            (sum, c) => sum + ((c._count as any)?.links || 0),
+            0
+          ),
+          pinned: stats.numberOfPinnedLinks || 0,
+          collections: collections.length,
+          tags: stats.numberOfTags || 0,
+        }
+      : undefined;
 
   const {
     data: tags = [],
@@ -139,6 +155,7 @@ export default function Sidebar({
             <SidebarHighlightLink
               title={t("links")}
               href={`/links`}
+              count={counts?.links}
               icon={"bi-link-45deg"}
               active={active === `/links`}
               sidebarIsCollapsed={collapsed}
@@ -146,6 +163,7 @@ export default function Sidebar({
             <SidebarHighlightLink
               title={t("pinned")}
               href={`/links/pinned`}
+              count={counts?.pinned}
               icon={"bi-pin-angle"}
               active={active === `/links/pinned`}
               sidebarIsCollapsed={collapsed}
@@ -153,6 +171,7 @@ export default function Sidebar({
             <SidebarHighlightLink
               title={t("collections")}
               href={`/collections`}
+              count={counts?.collections}
               icon={"bi-folder"}
               active={active === `/collections`}
               sidebarIsCollapsed={collapsed}
@@ -181,6 +200,7 @@ export default function Sidebar({
             <SidebarHighlightLink
               title={t("tags")}
               href={`/tags`}
+              count={counts?.tags}
               icon={"bi-hash"}
               active={active === `/tags`}
               sidebarIsCollapsed={collapsed}

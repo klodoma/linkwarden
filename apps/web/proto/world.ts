@@ -411,3 +411,18 @@ export const longWorld = (): World => {
     tags,
   });
 };
+
+/** The normal scene with 1,234 links and 1,234 tags, for the widest numbers. */
+export const bigWorld = (): World => {
+  const world = normalWorld();
+  const base = world.links;
+  const tags = Array.from({ length: 1234 }, (_, i) =>
+    i < world.tags.length ? world.tags[i] : makeTag(i + 1, `tag ${i + 1}`)
+  );
+  const links = Array.from({ length: 1234 }, (_, i) => ({
+    ...base[i % base.length],
+    id: i + 1,
+    name: i < base.length ? base[i].name : `${base[i % base.length].name} ${i}`,
+  }));
+  return recount({ ...world, tags, links });
+};

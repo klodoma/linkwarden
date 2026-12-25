@@ -16,6 +16,7 @@ export default function SidebarHighlightLink({
   sidebarIsCollapsed,
   expanded,
   onToggleExpand,
+  count,
 }: {
   title: string;
   href: string;
@@ -25,6 +26,7 @@ export default function SidebarHighlightLink({
   sidebarIsCollapsed?: boolean;
   expanded?: boolean;
   onToggleExpand?: () => void;
+  count?: number;
 }) {
   const showToggle = Boolean(onToggleExpand) && !sidebarIsCollapsed;
 
@@ -93,6 +95,11 @@ export default function SidebarHighlightLink({
                 >
                   {title}
                 </p>
+              )}
+              {!sidebarIsCollapsed && count !== undefined && (
+                <span className="text-xs text-neutral tabular-nums">
+                  {count.toLocaleString()}
+                </span>
               )}
             </div>
           </Link>
