@@ -3,13 +3,20 @@ import { useUpdateUserPreference, useUser } from "@linkwarden/router/user";
 import { cn } from "@/lib/utils";
 import { CATALOGUE, proto, rememberTheme } from "./install";
 import { SCENES } from "./scenes";
+import { TYPE_SCALES, TypeScaleId } from "./typeScale";
 
 export const BAR_HEIGHT = "2.25rem";
 
 const ITEM = "rounded px-2 py-0.5 whitespace-nowrap hover:bg-white/20";
 const ACTIVE = "bg-white text-violet-800 font-semibold hover:bg-white";
 
-export default function ProtoBar() {
+export default function ProtoBar({
+  typeScale,
+  onTypeScale,
+}: {
+  typeScale: TypeScaleId;
+  onTypeScale: (id: TypeScaleId) => void;
+}) {
   const router = useRouter();
   const { data: user } = useUser();
   const updatePreference = useUpdateUserPreference();
@@ -55,7 +62,22 @@ export default function ProtoBar() {
         })}
       </div>
 
-      <div className="flex items-center gap-1 ml-auto">
+      <div className="flex items-center gap-1 ml-auto" aria-label="Type scale">
+        {TYPE_SCALES.map((scale) => (
+          <button
+            key={scale.id}
+            type="button"
+            title={scale.hint}
+            aria-pressed={typeScale === scale.id}
+            onClick={() => onTypeScale(scale.id)}
+            className={cn(ITEM, typeScale === scale.id && ACTIVE)}
+          >
+            {scale.title}
+          </button>
+        ))}
+      </div>
+
+      <div className="flex items-center gap-1">
         {!inCatalogue &&
           (["light", "dark"] as const).map((theme) => (
             <button

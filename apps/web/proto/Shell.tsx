@@ -6,6 +6,14 @@ import useTheme from "@/hooks/useTheme";
 import { useUser } from "@linkwarden/router/user";
 import ProtoBar, { BAR_HEIGHT } from "./ProtoBar";
 import { CATALOGUE } from "./install";
+import {
+  TYPE_KEY,
+  TypeScaleId,
+  typeScaleById,
+  typeScaleCss,
+} from "./typeScale";
+// Inter, for the proposed type scale; loaded only in the prototype
+import "@fontsource-variable/inter";
 
 // Takes the place of AuthRedirect in _app.tsx (see nextConfig.js): the same,
 // under the prototype's bar
@@ -16,13 +24,30 @@ export default function Shell({ children }: { children: ReactNode }) {
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
 
+  // The type scale: chosen by the address (?type=shared), kept by the tab
+  const [typeScale, setTypeScale] = useState<TypeScaleId>("current");
+  useEffect(() => {
+    const asked = new URLSearchParams(window.location.search).get("type");
+    if (asked) sessionStorage.setItem(TYPE_KEY, asked);
+    setTypeScale(typeScaleById(asked ?? sessionStorage.getItem(TYPE_KEY)).id);
+  }, []);
+  useEffect(() => {
+    const html = document.documentElement;
+    if (typeScale === "current") html.removeAttribute("data-type-scale");
+    else html.setAttribute("data-type-scale", typeScale);
+  }, [typeScale]);
+  const chooseTypeScale = (id: TypeScaleId) => {
+    sessionStorage.setItem(TYPE_KEY, id);
+    setTypeScale(id);
+  };
+
   // The menu marks the entry whose address is exactly the page's, so the scene
   // and the theme leave the address once they are read (see install.ts)
   useEffect(() => {
     if (!router.isReady) return;
 
-    const { scene, theme, ...query } = router.query;
-    if ((scene || theme) && router.pathname !== CATALOGUE)
+    const { scene, theme, type, ...query } = router.query;
+    if ((scene || theme || type) && router.pathname !== CATALOGUE)
       router.replace({ pathname: router.pathname, query }, undefined, {
         shallow: true,
       });
@@ -38,7 +63,8 @@ export default function Shell({ children }: { children: ReactNode }) {
             .fixed.bottom-0.h-full { height: calc(100% - ${BAR_HEIGHT}) !important; }
             .min-h-screen { min-height: calc(100vh - ${BAR_HEIGHT}) !important; }
           `}</style>
-          <ProtoBar />
+          <style>{typeScaleCss(typeScale)}</style>
+          <ProtoBar typeScale={typeScale} onTypeScale={chooseTypeScale} />
         </>
       )}
       {router.pathname === CATALOGUE ? (
