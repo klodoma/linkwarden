@@ -126,6 +126,137 @@ test("the bar switches the theme", async ({ page }) => {
   await expect(html).toHaveAttribute("data-theme", "dark");
 });
 
+// The page inside the size switch's frame
+const device = (page: Page) => page.frameLocator("proto-sizes iframe");
+const deviceWidth = (page: Page) =>
+  device(page)
+    .locator("html")
+    .evaluate(() => window.innerWidth);
+
+test("an address opens on its size, with one bar", async ({ page }) => {
+  await page.goto("/proto/links/pinned?scene=normal&size=phone");
+
+  await expect(
+    device(page).getByText("Tomato soup in twenty minutes").first()
+  ).toBeVisible();
+  expect(await deviceWidth(page)).toBe(390);
+  await expect(page.getByRole("button", { name: "Phone" })).toHaveAttribute(
+    "aria-pressed",
+    "true"
+  );
+  await expect(page.getByTestId("proto-bar")).toHaveCount(1);
+  await expect(device(page).getByTestId("proto-bar")).toHaveCount(0);
+  await expect(device(page).locator("proto-sizes")).toHaveCount(0);
+  await expect(page).toHaveURL(/\/links\/pinned\?size=phone$/);
+});
+
+test("the size changes, and the scene and the page stay", async ({ page }) => {
+  await page.goto("/proto/links?scene=empty");
+  const button = (name: string | RegExp) =>
+    page.getByTestId("proto-bar").getByRole("button", { name });
+
+  await button("Tablet").click();
+  await expect(page).toHaveURL(/\/links\?size=tablet$/);
+  await expect(
+    device(page).getByText("You Haven't Created Any Links Yet")
+  ).toBeVisible();
+  expect(await deviceWidth(page)).toBe(820);
+
+  // A page opened inside the frame is the page of the address too
+  await device(page).locator('#sidebar a[href="/links/pinned"]').click();
+  await expect(page).toHaveURL(/\/links\/pinned\?size=tablet$/);
+
+  await button(/on its side/).click();
+  await expect(page).toHaveURL(/size=tablet&landscape=1$/);
+  await expect.poll(() => deviceWidth(page)).toBe(1180);
+
+  // Another scene opens the same page at the same size
+  await page
+    .getByTestId("proto-bar")
+    .getByRole("link", { name: "Normal" })
+    .click();
+  await expect(page).toHaveURL(/\/links\/pinned\?size=tablet&landscape=1$/);
+  await expect(
+    device(page).getByText("Tomato soup in twenty minutes").first()
+  ).toBeVisible();
+
+  await button("Desktop").click();
+  await expect(page).toHaveURL(/\/links\/pinned$/);
+  await expect(page.locator("proto-sizes iframe")).toHaveCount(0);
+  await expect(
+    page.getByText("Tomato soup in twenty minutes").first()
+  ).toBeVisible();
+});
+
+test("an edge is dragged to another size, and Reset undoes it", async ({
+  page,
+}) => {
+  await page.goto("/proto/links?scene=normal&size=phone");
+  await expect.poll(() => deviceWidth(page)).toBe(390);
+
+  const grip = (await page.locator("proto-sizes .grip.x").boundingBox())!;
+  const y = grip.y + grip.height / 2;
+  await page.mouse.move(grip.x + 6, y);
+  await page.mouse.down();
+  await page.mouse.move(grip.x + 56, y, { steps: 5 });
+  await page.mouse.up();
+  await expect(page).toHaveURL(/size=phone&w=\d+&h=844$/);
+  await expect.poll(() => deviceWidth(page)).toBeGreaterThan(450);
+
+  await page.getByRole("button", { name: "Reset" }).click();
+  await expect(page).toHaveURL(/\?size=phone$/);
+  await expect.poll(() => deviceWidth(page)).toBe(390);
+});
+
+test("the bar and the frame share the theme", async ({ page }) => {
+  await page.goto("/proto/links?scene=normal&size=phone");
+  const html = device(page).locator("html");
+  await expect(html).toHaveAttribute("data-theme", "light");
+
+  await page.getByRole("button", { name: "Dark" }).click();
+  await expect(html).toHaveAttribute("data-theme", "dark");
+
+  // And the app's own menu, inside the frame, switches the bar
+  await device(page)
+    .locator("#sidebar button[aria-haspopup=menu]")
+    .last()
+    .click();
+  await device(page).getByRole("menuitem", { name: "Theme" }).press("Enter");
+  await device(page).getByRole("menuitem", { name: "Light" }).press("Enter");
+  await expect(html).toHaveAttribute("data-theme", "light");
+  await expect(page.getByRole("button", { name: "Light" })).toHaveAttribute(
+    "aria-pressed",
+    "true"
+  );
+});
+
+test("the catalogue shows at a size, on its section", async ({ page }) => {
+  await page.goto("/proto/components?size=phone#forms");
+
+  await expect(device(page).locator("section#forms")).toBeVisible();
+  expect(await deviceWidth(page)).toBe(390);
+  await expect(device(page).getByTestId("proto-bar")).toHaveCount(0);
+  await expect(page).toHaveURL(/\/proto\/components\?size=phone#forms$/);
+});
+
+test.describe("on a real phone", () => {
+  test.use({
+    viewport: { width: 390, height: 844 },
+    isMobile: true,
+    hasTouch: true,
+  });
+
+  test("there is no switch, only the page", async ({ page }) => {
+    await page.goto("/proto/links/pinned?scene=normal&size=phone");
+
+    await expect(
+      page.getByText("Tomato soup in twenty minutes").first()
+    ).toBeVisible();
+    await expect(page.locator("proto-sizes")).toBeHidden();
+    await expect(page.locator("proto-sizes iframe")).toHaveCount(0);
+  });
+});
+
 test("the catalogue shows each part in light and dark", async ({ page }) => {
   await page.goto("/proto/components");
 
