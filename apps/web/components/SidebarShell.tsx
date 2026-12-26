@@ -3,6 +3,7 @@ import { useRouter } from "next/router";
 import { useTranslation } from "next-i18next";
 import useWindowDimensions from "@/hooks/useWindowDimensions";
 import ProfileDropdown from "@/components/ProfileDropdown";
+import ReleaseInfo from "@/components/ReleaseInfo";
 import { Button } from "./ui/button";
 import {
   Tooltip,
@@ -149,6 +150,8 @@ export default function SidebarShell({
             </TooltipProvider>
           )}
         </div>
+
+        <ReleaseInfo collapsed={collapsed} />
       </div>
     </>
   );
