@@ -111,7 +111,7 @@ export default function ReleaseInfo({
       title={[
         source && `${environment} · ${source}`,
         commit,
-        deployed_at && `released ${new Date(deployed_at).toLocaleString()}`,
+        deployed_at && `deployed ${new Date(deployed_at).toLocaleString()}`,
       ]
         .filter(Boolean)
         .join("\n")}
