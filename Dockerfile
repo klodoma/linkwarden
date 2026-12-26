@@ -36,6 +36,9 @@ RUN --mount=type=cache,sharing=locked,target=/root/.yarn/berry/cache \
 
 # Copy source and build
 COPY . .
+# What the side menu says is rolled out: the text of the release's VERSION.json
+# (apps/web/lib/release.js). Without it the menu says "version unavailable".
+ARG VERSION_JSON=
 RUN yarn prisma:generate && \
     yarn web:build
 

@@ -27,6 +27,10 @@ PROTOTYPE=true yarn next build   # or, while working on it: PROTOTYPE=true yarn 
 PROTOTYPE=true yarn next start -H 127.0.0.1 -p 3000
 ```
 
+The foot of the side menu says `prototype` and what it was built from, if the
+build is given that: `VERSION_JSON='{"branch":"...","commit":"<full sha>"}'` before
+`yarn next build` (`lib/release.js` has the fields). Without it, it says so.
+
 It writes to `.next` like any other build, so build again without the setting
 before starting Linkwarden itself from the same folder.
 
