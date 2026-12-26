@@ -1,6 +1,7 @@
 import toast from "react-hot-toast";
 import { DEFAULT_SCENE, sceneById } from "./scenes";
 import { createServer, NOT_IN_PROTOTYPE } from "./server";
+import { isFramed } from "./sizes";
 
 const SCENE_KEY = "proto.scene";
 const THEME_KEY = "proto.theme";
@@ -16,6 +17,23 @@ const chosen = (parameter: string, key: string) => {
 
 export const rememberTheme = (theme: string) =>
   sessionStorage.setItem(THEME_KEY, theme);
+
+export const rememberedTheme = () => sessionStorage.getItem(THEME_KEY);
+
+/** Calls back when the page on the other side of the size switch's frame
+    remembers a theme: the two share the tab's storage. */
+export const onThemeRemembered = (callback: () => void) => {
+  const listener = (event: StorageEvent) => {
+    if (event.storageArea === sessionStorage && event.key === THEME_KEY)
+      callback();
+  };
+  window.addEventListener("storage", listener);
+  return () => window.removeEventListener("storage", listener);
+};
+
+/** Whether this page is the one inside the size switch's frame. Read once,
+    since the address loses `?frame=1` as soon as the page moves. */
+export const framed = typeof window !== "undefined" && isFramed();
 
 const start = () => {
   // Each part of the catalogue brings its own state, in both themes

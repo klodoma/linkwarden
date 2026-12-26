@@ -10,6 +10,10 @@ is built. It has no sign-in, keeps nothing, and cannot reach real data.
 - `/proto/components` shows the parts of the interface in their states, in both
   themes. `/proto/components#forms` opens on one section, and
   `/proto/components?dialog=new-link&theme=dark` with one dialog open.
+- The icons in the middle of the bar show any of these pages as on a computer, a
+  tablet or a phone, upright or on its side, or at a size its edges are dragged
+  to. The size is in the address, such as `/proto/links?size=phone`. A real phone
+  or tablet has no such switch.
 
 ## Running it
 
@@ -38,6 +42,7 @@ Any other build answers 404 to `/proto/components` and has none of the rest.
 | `server.ts`                                                            | Answers what the app reads and writes, from a copy of the scene kept in the page                                                                                                                  |
 | `scenes.ts`, `world.ts`                                                | The scenes and their made-up data. Every address is under `.example`                                                                                                                              |
 | `Shell.tsx`, `ProtoBar.tsx`                                            | The bar, around the app                                                                                                                                                                           |
+| `sizes.ts`                                                             | The size switch, `<proto-sizes>`. A device's page is the same address in a frame of that size, with `?frame=1` and without the bar                                                                |
 | `Catalogue.tsx`, `dialogs.tsx`                                         | `/proto/components`                                                                                                                                                                               |
 
 ## Keeping it current
@@ -47,6 +52,8 @@ Any other build answers 404 to `/proto/components` and has none of the rest.
 - A changed or new API read: update its answer in `server.ts`. Until it has one,
   the app shows "Not in the prototype" with the address it asked.
 - Made-up data only. This repository is public.
+- `sizes.ts` is a copy of a file other projects use too. Take a newer one whole;
+  do not edit or format it here.
 
 ## Tests
 
