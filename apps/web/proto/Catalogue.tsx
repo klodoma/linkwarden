@@ -18,6 +18,7 @@ import SettingsSidebar from "@/components/SettingsSidebar";
 import AdminSidebar from "@/components/AdminSidebar";
 import SidebarHighlightLink from "@/components/SidebarHighlightLink";
 import { ActionIcon } from "@/components/SidebarShell";
+import ReleaseInfo, { type Release } from "@/components/ReleaseInfo";
 import CollectionCard from "@/components/CollectionCard";
 import DashboardItem from "@/components/DashboardItem";
 import { DashboardLinks } from "@/components/DashboardLinks";
@@ -230,6 +231,32 @@ function SceneData({
 // The real menu is as high as the window
 const MENU = "[&_#sidebar]:!h-[40rem]";
 
+const COMMIT = "0123456789abcdef0123456789abcdef01234567";
+const RELEASED: Release = {
+  environment: "production",
+  branch: "custom",
+  version: "2026.12.25.2",
+  commit: COMMIT,
+  commit_short: COMMIT.slice(0, 7),
+  deployed_at: "2026-12-25T21:00:00Z",
+};
+const RELEASES: [string, Release][] = [
+  ["production", RELEASED],
+  ["another environment", { ...RELEASED, environment: "development" }],
+  [
+    "no release, long branch",
+    {
+      ...RELEASED,
+      environment: "test2",
+      branch: "feat/a-branch-whose-name-does-not-fit-in-the-menu",
+      version: undefined,
+      deployed_at: undefined,
+      dirty: true,
+    },
+  ],
+  ["unavailable", {}],
+];
+
 function Menus() {
   return (
     <Both>
@@ -280,6 +307,18 @@ function Menus() {
             href="#menu"
             icon="bi-hash"
           />
+        </div>
+      </State>
+      {RELEASES.map(([name, release]) => (
+        <State key={name} name={`Version: ${name}`} className="w-64">
+          <div className="bg-base-200">
+            <ReleaseInfo release={release} />
+          </div>
+        </State>
+      ))}
+      <State name="Version: collapsed menu" className="w-14">
+        <div className="flex flex-col bg-base-200">
+          <ReleaseInfo release={RELEASES[1][1]} collapsed />
         </div>
       </State>
     </Both>

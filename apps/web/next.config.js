@@ -19,6 +19,7 @@ const nextConfig = {
   transpilePackages: ["@linkwarden/prisma"],
   env: {
     version,
+    release: JSON.stringify(require("./lib/release")()),
   },
   webpack(config, { dev, webpack }) {
     config.resolve.fallback = {

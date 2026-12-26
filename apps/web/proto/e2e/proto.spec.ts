@@ -41,6 +41,14 @@ test("/proto opens the app without signing in", async ({ page }) => {
   ).toBeVisible();
 });
 
+test("the menu says this is the prototype", async ({ page }) => {
+  await page.goto("/dashboard");
+
+  const release = menu(page).getByTestId("release-info");
+  await expect(release).toContainText("prototype · ");
+  await expect(release).toContainText(/Linkwarden v\d/);
+});
+
 test("the bar switches scenes and the tab keeps the last one", async ({
   page,
 }) => {
