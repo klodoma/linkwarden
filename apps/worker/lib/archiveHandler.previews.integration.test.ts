@@ -1,0 +1,543 @@
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
+import { promises as fs } from "node:fs";
+import path from "node:path";
+import Jimp from "jimp";
+import { Browser, chromium } from "playwright";
+import { prisma } from "@linkwarden/prisma";
+import { safeFetch } from "@linkwarden/lib/safeFetch";
+import { jpegSize } from "@linkwarden/lib/pictureChecks";
+import archiveHandler from "./archiveHandler";
+import { getBrowserOptions } from "./browser";
+
+// Archives links in a real Chromium (skipped where none is installed) and looks
+// at the preview each one gets. No request leaves: pages and pictures are the
+// made-up ones a test gives, the pages of YouTube and X included.
+vi.mock("@linkwarden/lib/ssrf", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@linkwarden/lib/ssrf")>()),
+  assertUrlIsSafeForServerSideFetch: vi.fn(),
+}));
+vi.mock("@linkwarden/lib/safeFetch", () => ({ safeFetch: vi.fn() }));
+vi.mock("./fetchHeaders", () => ({
+  default: vi.fn(async () => new Headers({ "content-type": "text/html" })),
+}));
+vi.mock("./preservationScheme/hideAds", () => ({
+  getAdBlocker: vi.fn(async () => null),
+  hideAds: vi.fn(),
+  removeAdElements: vi.fn(async () => 0),
+}));
+
+type Answer = string | { status: number; body: string };
+
+let browser: Browser | null = null;
+let pages: Record<string, Answer> = {};
+let pictures: Record<string, Buffer | Error> = {};
+let opened: string[] = [];
+const createdUserIds: number[] = [];
+const createdCollectionIds: number[] = [];
+
+const storageRoot = () =>
+  path.join(process.cwd(), "../..", process.env.STORAGE_FOLDER || "data");
+const fileOf = (name: string) => path.join(storageRoot(), name);
+const exists = (name: string) =>
+  fs.access(fileOf(name)).then(
+    () => true,
+    () => false
+  );
+
+const picture = (width: number, height: number) =>
+  new Promise<Buffer>((resolve, reject) => {
+    // Two halves, since a picture of one colour is no preview
+    const image = new Jimp(width, height, 0x336699ff);
+    image.composite(new Jimp(width / 2, height, 0xffcc00ff), 0, 0);
+    image.getBufferAsync(Jimp.MIME_JPEG).then(resolve, reject);
+  });
+
+beforeAll(async () => {
+  await import("dotenv/config");
+  if (!process.env.DATABASE_URL) {
+    throw new Error("DATABASE_URL must be set to run these tests.");
+  }
+  for (const key of Object.keys(process.env)) {
+    if (key.startsWith("SPACES_")) delete process.env[key];
+  }
+
+  browser = await chromium.launch(getBrowserOptions()).catch(() => null);
+  if (!browser) return;
+
+  const newContext = browser.newContext.bind(browser);
+  vi.spyOn(browser, "newContext").mockImplementation(async (options) => {
+    const context = await newContext(options);
+    await context.route("**/*", (route) => {
+      const url = route.request().url();
+      if (route.request().isNavigationRequest()) opened.push(url);
+
+      const answer = pages[url.split("?")[0]];
+      if (answer === undefined) return route.abort();
+      const { status, body } =
+        typeof answer === "string" ? { status: 200, body: answer } : answer;
+      return route.fulfill({
+        status,
+        body,
+        contentType: body.startsWith("{") ? "application/json" : "text/html",
+        headers: { "access-control-allow-origin": "*" },
+      });
+    });
+    return context;
+  });
+});
+
+beforeEach((ctx) => {
+  if (!browser) return ctx.skip();
+  pages = {};
+  pictures = {};
+  opened = [];
+  vi.stubEnv("ALLOW_PRIVATE_NETWORK_ACCESS", "true");
+  vi.stubEnv("DISABLE_BROWSER", undefined);
+  vi.stubEnv("DISABLE_PRESERVATION", undefined);
+  vi.mocked(safeFetch).mockImplementation(async (url) => {
+    const found = pictures[url];
+    if (found instanceof Error) throw found;
+    return {
+      ok: Boolean(found),
+      buffer: async () => found ?? Buffer.from("Not found"),
+    } as Awaited<ReturnType<typeof safeFetch>>;
+  });
+});
+
+afterEach(() => {
+  vi.unstubAllEnvs();
+});
+
+afterAll(async () => {
+  await browser?.close();
+  await prisma.user.deleteMany({ where: { id: { in: createdUserIds } } });
+  for (const id of createdCollectionIds) {
+    for (const folder of [`archives/${id}`, `archives/preview/${id}`])
+      await fs.rm(fileOf(folder), { recursive: true, force: true });
+  }
+  vi.restoreAllMocks();
+});
+
+type Settings = { readable?: boolean; hideCookieBannersAndAds?: boolean };
+
+const createCollection = async (settings: Settings = {}) => {
+  const suffix = `${Date.now()}_${Math.random().toString(16).slice(2)}`;
+  const user = await prisma.user.create({
+    data: {
+      username: `previews_test_${suffix}`,
+      email: `previews_test_${suffix}@example.com`,
+      archiveAsScreenshot: false,
+      archiveAsMonolith: false,
+      archiveAsPDF: false,
+      archiveAsReadable: settings.readable ?? false,
+      archiveAsWaybackMachine: false,
+      hideCookieBannersAndAds: settings.hideCookieBannersAndAds ?? false,
+    },
+  });
+  createdUserIds.push(user.id);
+
+  const collection = await prisma.collection.create({
+    data: { name: "Previews", ownerId: user.id, createdById: user.id },
+  });
+  createdCollectionIds.push(collection.id);
+  return collection;
+};
+
+type NewLink = Partial<{
+  preview: string;
+  readable: string;
+  image: string;
+  monolith: string;
+  pdf: string;
+  metaDescription: string;
+  indexVersion: number;
+}>;
+
+const createLink = async (
+  url: string,
+  collection: { id: number; ownerId: number },
+  data: NewLink = {}
+) => {
+  const { id } = await prisma.link.create({
+    data: {
+      url,
+      name: "Page",
+      collectionId: collection.id,
+      createdById: collection.ownerId,
+      collectionOrder: 1,
+      ...data,
+    },
+  });
+  return id;
+};
+
+const archive = async (id: number, on: Browser | null = browser) => {
+  const link = await prisma.link.findUniqueOrThrow({
+    where: { id },
+    include: { tags: true, collection: { include: { owner: true } } },
+  });
+  const error = await archiveHandler(link, on).then(
+    () => null,
+    (error) => error
+  );
+  const saved = await prisma.link.findUniqueOrThrow({ where: { id } });
+  const size = saved.preview?.startsWith("archives/")
+    ? jpegSize(await fs.readFile(fileOf(saved.preview)))
+    : null;
+  return { ...saved, size, error };
+};
+
+const archiveNew = async (url: string, settings?: Settings) =>
+  archive(await createLink(url, await createCollection(settings)));
+
+const words = Array.from({ length: 300 }, (_, i) => `word${i}`).join(" ");
+const article = (text = "", head = "") =>
+  `<html><head><title>Article</title>${head}</head><body><article><h1>Article ${text}</h1><p>${words}</p></article></body></html>`;
+
+const SCREENSHOT = { width: 1280, height: 720 };
+
+const cookieNotice = `<div style="position: fixed; bottom: 0; left: 0; right: 0;
+  padding: 24px; background: white">
+  <p>We use cookies to improve your experience.</p>
+  <button>Accept all</button></div>`;
+
+describe("the preview of a YouTube video", () => {
+  const ID = "dQw4w9WgXcQ";
+
+  it.each([
+    `https://www.youtube.com/watch?v=${ID}`,
+    `https://www.youtube.com/shorts/${ID}`,
+    `https://www.youtube.com/live/${ID}`,
+    `https://youtu.be/${ID}`,
+  ])("is its thumbnail, even if %s doesn't open", async (url) => {
+    pictures[`https://i.ytimg.com/vi/${ID}/maxresdefault.jpg`] = await picture(
+      1280,
+      720
+    );
+
+    const link = await archiveNew(url);
+
+    expect(link.error).not.toBeNull();
+    expect(link.size).toEqual({ width: 1000, height: 563 });
+  });
+
+  it("is the smaller thumbnail of a video without a large one, not enlarged", async () => {
+    pictures[`https://i.ytimg.com/vi/${ID}/hqdefault.jpg`] = await picture(
+      480,
+      360
+    );
+
+    const link = await archiveNew(`https://youtu.be/${ID}`);
+
+    expect(link.size).toEqual({ width: 480, height: 360 });
+  });
+
+  it("is never a screenshot of YouTube", async () => {
+    pages[`https://www.youtube.com/watch`] = article();
+
+    const link = await archiveNew(`https://www.youtube.com/watch?v=${ID}`);
+
+    expect(link.error).toBeNull();
+    expect(link.preview).toBe("unavailable");
+  });
+
+  it("is made without a browser too", async () => {
+    vi.stubEnv("DISABLE_BROWSER", "true");
+    pictures[`https://i.ytimg.com/vi/${ID}/hq720.jpg`] = await picture(
+      1280,
+      720
+    );
+
+    const id = await createLink(
+      `https://youtu.be/${ID}`,
+      await createCollection()
+    );
+    const link = await archive(id, null);
+
+    expect(link.size).toEqual({ width: 1000, height: 563 });
+    expect(link.readable).toBe("unavailable");
+  });
+});
+
+describe("the preview of a post on X", () => {
+  const EMBED = "https://platform.twitter.com/embed/Tweet.html";
+  const ANSWER = "https://cdn.syndication.twimg.com/tweet-result";
+  const user = {
+    name: "Made Up",
+    screen_name: "madeup",
+    profile_image_url_https:
+      "https://pbs.twimg.com/profile_images/1/a_normal.jpg",
+  };
+
+  // X's embed, asking for the post it's to show. The post's own page is a
+  // loading screen that names X's banner.
+  const showPost = (answer: object) => {
+    pages[EMBED] = `<script>
+      const id = new URLSearchParams(location.search).get("id");
+      fetch("${ANSWER}?id=" + id);
+    </script>`;
+    pages[ANSWER] = JSON.stringify(answer);
+    pages["https://x.com/madeup/status/20"] = article(
+      "",
+      `<meta property="og:image" content="https://abs.twimg.com/banner.png">`
+    );
+  };
+
+  beforeEach(async () => {
+    pictures["https://abs.twimg.com/banner.png"] = await picture(800, 400);
+    pictures["https://pbs.twimg.com/profile_images/1/a_400x400.jpg"] =
+      await picture(400, 400);
+  });
+
+  it("is the post's own picture", async () => {
+    showPost({
+      __typename: "Tweet",
+      text: "Look",
+      user,
+      mediaDetails: [{ media_url_https: "https://pbs.twimg.com/media/A.jpg" }],
+    });
+    pictures["https://pbs.twimg.com/media/A.jpg?name=medium"] = await picture(
+      900,
+      600
+    );
+
+    const link = await archiveNew("https://x.com/madeup/status/20");
+
+    expect(link.size).toEqual({ width: 900, height: 600 });
+    expect(opened[0]).toContain("id=20");
+  });
+
+  it("is the author's picture for a post without one", async () => {
+    showPost({ __typename: "Tweet", text: "Hello", user });
+
+    const link = await archiveNew("https://x.com/madeup/status/20");
+
+    expect(link.size).toEqual({ width: 400, height: 400 });
+  });
+
+  it("is left out for a post the embed doesn't show, never a picture of X's page", async () => {
+    showPost({ __typename: "TweetTombstone", tombstone: {} });
+
+    const link = await archiveNew("https://x.com/madeup/status/20");
+
+    expect(link.error).toBeNull();
+    expect(link.preview).toBe("unavailable");
+  });
+});
+
+describe("the preview of any other page", () => {
+  const URL_ = "https://site.test/article";
+
+  it("is the picture the page names, by an address relative to it", async () => {
+    pages[URL_] = article(
+      "",
+      `<meta property="og:image" content="../media/a.jpg">`
+    );
+    pictures["https://site.test/media/a.jpg"] = await picture(600, 300);
+
+    const link = await archiveNew(URL_);
+
+    expect(link.size).toEqual({ width: 600, height: 300 });
+  });
+
+  it("is a screenshot when that picture can't be downloaded, and the other formats are saved", async () => {
+    pages[URL_] = article(
+      "",
+      `<meta property="og:image" content="https://site.test/a.jpg">`
+    );
+    pictures["https://site.test/a.jpg"] = new Error("socket hang up");
+
+    const link = await archiveNew(URL_, { readable: true });
+
+    expect(link.error).toBeNull();
+    expect(link.size).toEqual(SCREENSHOT);
+    expect(link.readable).toMatch(/^archives\//);
+  });
+
+  it("is still the picture the page names behind a cookie notice", async () => {
+    pages[URL_] =
+      article("", `<meta property="og:image" content="/a.jpg">`) + cookieNotice;
+    pictures["https://site.test/a.jpg"] = await picture(600, 300);
+
+    expect((await archiveNew(URL_)).size).toEqual({ width: 600, height: 300 });
+  });
+
+  it.each([
+    ["a cookie notice", article() + cookieNotice],
+    [
+      "a cookie notice in a shadow tree",
+      `${article()}<div id="host" style="position: fixed; inset: 0"></div><script>
+        document.getElementById("host").attachShadow({ mode: "open" }).innerHTML =
+          "<div><p>This site uses cookies.</p><button>Alle akzeptieren</button></div>";
+      </script>`,
+    ],
+    [
+      "a page that is a cookie notice",
+      `<body><h1>Before you continue</h1><p>We use cookies and data.</p>
+       <button>Reject all</button><button>Accept all</button></body>`,
+    ],
+    [
+      "a captcha",
+      `<html><head><title>Just a moment...</title></head><body><h1>site.test</h1>
+       <p>Verifying you are human. This may take a few seconds.</p></body></html>`,
+    ],
+    [
+      "a login page",
+      `<body><h1>Sign in to continue</h1><form><input name="user">
+       <input type="password"><button>Sign in</button></form></body>`,
+    ],
+    [
+      "a loading page",
+      `<body style="background: black"><div style="position: fixed; left: 615px;
+       top: 335px; width: 40px; height: 40px; background: white"></div></body>`,
+    ],
+    ["a blank page", `<body></body>`],
+    ["an error page", { status: 503, body: article("unavailable") }],
+  ])("is left out for %s", async (_, answer) => {
+    pages[URL_] = answer;
+
+    const link = await archiveNew(URL_);
+
+    expect(link.error).toBeNull();
+    expect(link.preview).toBe("unavailable");
+  });
+
+  it.each([
+    ["https://consent.site.test/m", "a consent page"],
+    ["https://site.test/login?next=article", "a login page"],
+  ])("is left out when the link ends up on %s", async (wall) => {
+    pages[URL_] = `<script>location.replace("${wall}")</script>`;
+    pages[wall.split("?")[0]] = article(
+      "",
+      `<meta property="og:image" content="https://site.test/logo.jpg">`
+    );
+    pictures["https://site.test/logo.jpg"] = await picture(600, 300);
+
+    expect((await archiveNew(URL_)).preview).toBe("unavailable");
+  });
+
+  it.each([
+    [
+      "a menu of cookie recipes that stays on top",
+      `<header style="position: sticky; top: 0; height: 80px">
+       <a href="/cookies">Cookies</a> <a href="/cakes">Cakes</a></header>`,
+    ],
+    [
+      "a small button for the cookie settings",
+      `<button style="position: fixed; bottom: 0; left: 0">Cookies: accepted</button>`,
+    ],
+  ])("is a screenshot for a page with %s", async (_, extra) => {
+    pages[URL_] = extra + article();
+
+    expect((await archiveNew(URL_)).size).toEqual(SCREENSHOT);
+  });
+
+  it("is left out for two pages of a site that look the same, but not for others", async () => {
+    const collection = await createCollection();
+    pages["https://site.test/a"] = article("not found");
+    pages["https://site.test/b"] = article("not found");
+    pages["https://site.test/c"] = article("of its own");
+    pages["https://other.test/a"] = article("not found");
+
+    const ids: number[] = [];
+    for (const url of Object.keys(pages)) {
+      ids.push(await createLink(url, collection));
+      await archive(ids[ids.length - 1]);
+    }
+
+    const previews = await prisma.link.findMany({
+      where: { id: { in: ids } },
+      orderBy: { id: "asc" },
+      select: { preview: true },
+    });
+    const saved = (i: number) =>
+      `archives/preview/${collection.id}/${ids[i]}.jpeg`;
+
+    expect(previews.map(({ preview }) => preview)).toEqual([
+      "unavailable",
+      "unavailable",
+      saved(2),
+      saved(3),
+    ]);
+    expect(await exists(saved(0))).toBe(false);
+    expect(await exists(saved(1))).toBe(false);
+  });
+});
+
+describe("a link whose preview alone is made again", () => {
+  const URL_ = "https://site.test/article";
+
+  // A link archived before, with a file for each format, and a preview that is
+  // to be replaced
+  const archivedLink = async (url = URL_) => {
+    const collection = await createCollection({ readable: true });
+    const id = await createLink(url, collection);
+    const folder = `archives/${collection.id}`;
+    const files = {
+      readable: `${folder}/${id}_readability.json`,
+      image: `${folder}/${id}.jpeg`,
+      monolith: `${folder}/${id}.html`,
+      pdf: `${folder}/${id}.pdf`,
+    };
+    const oldPreview = `archives/preview/${collection.id}/${id}.jpeg`;
+
+    for (const file of [...Object.values(files), oldPreview]) {
+      await fs.mkdir(path.dirname(fileOf(file)), { recursive: true });
+      await fs.writeFile(fileOf(file), `old ${file}`);
+    }
+    const kept = { ...files, metaDescription: "Kept", indexVersion: 7 };
+    await prisma.link.update({ where: { id }, data: kept });
+
+    const keptAll = async () => {
+      expect(
+        await prisma.link.findUniqueOrThrow({ where: { id } })
+      ).toMatchObject(kept);
+      for (const file of Object.values(files))
+        expect(await fs.readFile(fileOf(file), "utf8")).toBe(`old ${file}`);
+    };
+
+    return { id, oldPreview, keptAll };
+  };
+
+  it("gets one of the page as it is now, and keeps everything else", async () => {
+    pages[URL_] = article("", `<meta name="description" content="New">`);
+    const { id, keptAll } = await archivedLink();
+
+    const link = await archive(id);
+
+    expect(link.size).toEqual(SCREENSHOT);
+    expect(link.lastPreserved).not.toBeNull();
+    await keptAll();
+  });
+
+  it("loses the old one if the page is gone, and keeps everything else", async () => {
+    const { id, oldPreview, keptAll } = await archivedLink();
+
+    const link = await archive(id);
+
+    expect(link.preview).toBe("unavailable");
+    expect(link.lastPreserved).not.toBeNull();
+    // removeFile doesn't wait for the file to go
+    await vi.waitFor(async () => expect(await exists(oldPreview)).toBe(false));
+    await keptAll();
+  });
+
+  it("keeps everything else without a browser", async () => {
+    vi.stubEnv("DISABLE_BROWSER", "true");
+    const { id, keptAll } = await archivedLink();
+
+    const link = await archive(id, null);
+
+    expect(link.preview).toBe("unavailable");
+    await keptAll();
+  });
+});

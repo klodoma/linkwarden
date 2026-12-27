@@ -1,13 +1,19 @@
-import { Browser, Page } from "playwright";
+import { Browser, Page, Response } from "playwright";
 import { prisma } from "@linkwarden/prisma";
 import sendToWayback from "./preservationScheme/sendToWayback";
 import { AiTaggingMethod } from "@linkwarden/prisma/client";
 import fetchHeaders from "./fetchHeaders";
 import { isWebpageForMonolith } from "./isWebpageForMonolith";
-import { createFolder, readFile, removeFiles } from "@linkwarden/filesystem";
+import {
+  createFolder,
+  readFile,
+  removeFile,
+  removeFiles,
+} from "@linkwarden/filesystem";
 import handleMonolith from "./preservationScheme/handleMonolith";
 import handleReadability from "./preservationScheme/handleReadability";
 import handleArchivePreview from "./preservationScheme/handleArchivePreview";
+import saveDirectPreview from "./preservationScheme/directPreview";
 import handleScreenshotAndPdf, {
   autoScroll,
 } from "./preservationScheme/handleScreenshotAndPdf";
@@ -33,15 +39,25 @@ import protectPageRequests from "./protectPageRequests";
 
 const BROWSER_TIMEOUT = Number(process.env.BROWSER_TIMEOUT) || 5;
 
+// A link whose formats are all settled but for its preview, as the action that
+// makes thumbnails again leaves it. Its saved copies aren't touched.
+const needsOnlyPreview = (link: LinkWithCollectionOwnerAndTags) =>
+  Boolean(
+    !link.preview && link.readable && link.image && link.monolith && link.pdf
+  );
+
 export default async function archiveHandler(
   link: LinkWithCollectionOwnerAndTags,
   browser: Browser | null
 ) {
   const user = link.collection?.owner;
+  const previewOnly = needsOnlyPreview(link);
 
   let skipPreservation =
     (process.env.DISABLE_BROWSER || process.env.DISABLE_PRESERVATION) ===
     "true";
+
+  let isUnsafeUrl = false;
 
   if (!skipPreservation && link.url) {
     try {
@@ -49,6 +65,7 @@ export default async function archiveHandler(
     } catch (error) {
       if (error instanceof UnsafeUrlError) {
         skipPreservation = true;
+        isUnsafeUrl = true;
       } else {
         throw error;
       }
@@ -60,6 +77,18 @@ export default async function archiveHandler(
     !browser ||
     (!link.url?.startsWith("http://") && !link.url?.startsWith("https://"))
   ) {
+    // A video's thumbnail takes no browser, only leave to fetch things
+    const previewSaved =
+      !link.preview &&
+      !isUnsafeUrl &&
+      process.env.DISABLE_PRESERVATION !== "true" &&
+      (await saveDirectPreview(link, null));
+
+    if (previewOnly) {
+      await finishPreviewOnly(link);
+      return;
+    }
+
     await prisma.link.update({
       where: { id: link.id },
       data: {
@@ -68,7 +97,7 @@ export default async function archiveHandler(
         image: "unavailable",
         monolith: "unavailable",
         pdf: "unavailable",
-        preview: "unavailable",
+        preview: previewSaved ? undefined : "unavailable",
         indexVersion: null,
       },
     });
@@ -101,7 +130,8 @@ export default async function archiveHandler(
   const page = await context.newPage();
   // Ads are hidden as frames load, so from before the page opens, unless an
   // uploaded copy may be shown instead
-  const mayShowUpload = Boolean(link.monolith?.endsWith(".html"));
+  const mayShowUpload =
+    !previewOnly && Boolean(link.monolith?.endsWith(".html"));
   if (adBlocker && !mayShowUpload) hideAds(page, adBlocker);
 
   createFolder({ filePath: `archives/preview/${link.collectionId}` });
@@ -131,9 +161,33 @@ export default async function archiveHandler(
           aiTag: user.aiTaggingMethod !== AiTaggingMethod.DISABLED,
         };
 
+  // The page as it is now, never the saved copy of it, which can be of the same
+  // notice the old preview shows
+  const makePreviewFromPage = async () => {
+    const response = await page.goto(link.url!, {
+      waitUntil: "domcontentloaded",
+    });
+    await waitForPageToSettle(page);
+
+    if (hideCookieBannersAndAds && (await clearCookieBanners(page)))
+      await waitForPageToSettle(page);
+    if (adBlocker) await removeAdElements(page, adBlocker);
+
+    await handleArchivePreview(link, page, { failed: isError(response) });
+  };
+
   try {
     await Promise.race([
       (async () => {
+        // Before the page is opened, so it doesn't depend on that working
+        const previewSaved =
+          !link.preview && (await saveDirectPreview(link, context));
+
+        if (previewOnly) {
+          if (!previewSaved) await makePreviewFromPage();
+          return;
+        }
+
         const { linkType, imageExtension } = await determineLinkType(
           link.id,
           link.url
@@ -151,7 +205,9 @@ export default async function archiveHandler(
           await pdfHandler(link);
           return;
         } else if (link.url) {
-          await page.goto(link.url, { waitUntil: "domcontentloaded" });
+          const response = await page.goto(link.url, {
+            waitUntil: "domcontentloaded",
+          });
 
           let showingUpload = false;
 
@@ -211,7 +267,11 @@ export default async function archiveHandler(
           const content = await page.content();
 
           // Preview
-          if (!link.preview) await handleArchivePreview(link, page);
+          if (!link.preview && !previewSaved)
+            await handleArchivePreview(link, page, {
+              failed: isError(response),
+              uploaded: showingUpload,
+            }).catch((err) => console.error(err));
 
           // Readability
           if (archivalSettings.archiveAsReadable && !link.readable)
@@ -271,7 +331,9 @@ export default async function archiveHandler(
       where: { id: link.id },
     });
 
-    if (finalLink) {
+    if (previewOnly) {
+      await finishPreviewOnly(link);
+    } else if (finalLink) {
       await prisma.link.update({
         where: { id: link.id },
         data: {
@@ -290,6 +352,34 @@ export default async function archiveHandler(
 
     await context?.close().catch(() => {});
   }
+}
+
+const isError = (response: Response | null) =>
+  Boolean(response && response.status() >= 400);
+
+// Marks a link done whose preview alone was made again, whether that worked or
+// not. Without a new one the card shows the site's colour and icon, and the old
+// picture is deleted.
+async function finishPreviewOnly(link: LinkWithCollectionOwnerAndTags) {
+  const finalLink = await prisma.link.findUnique({ where: { id: link.id } });
+
+  if (!finalLink) {
+    await removeFiles(link.id, link.collectionId);
+    return;
+  }
+
+  await prisma.link.update({
+    where: { id: link.id },
+    data: {
+      lastPreserved: new Date().toISOString(),
+      preview: finalLink.preview ? undefined : "unavailable",
+    },
+  });
+
+  if (!finalLink.preview?.startsWith("archives/"))
+    await removeFile({
+      filePath: `archives/preview/${finalLink.collectionId}/${link.id}.jpeg`,
+    });
 }
 
 // The HTML at domcontentloaded is often a shell that scripts fill in later, so
