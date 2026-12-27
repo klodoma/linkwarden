@@ -44,7 +44,9 @@ const Page: NextPageWithLayout = () => {
     if (!action || submitLoader) return;
     setSubmitLoader(true);
 
-    const load = toast.loading(t("deleting"));
+    const load = toast.loading(
+      t(action === "badPreviews" ? "looking_for_bad_thumbnails" : "deleting")
+    );
 
     await deletePreservations.mutateAsync(
       { action },
@@ -56,7 +58,11 @@ const Page: NextPageWithLayout = () => {
           if (error) {
             toast.error(error.message);
           } else {
-            toast.success(t("links_are_being_represerved"));
+            toast.success(
+              action === "badPreviews"
+                ? t("thumbnails_being_remade", { count: data?.count ?? 0 })
+                : t("links_are_being_represerved")
+            );
           }
         },
       }
@@ -100,6 +106,15 @@ const Page: NextPageWithLayout = () => {
           </div>
         </div>
         <div className="flex gap-3 flex-col">
+          <Button
+            onClick={() => {
+              setAction("badPreviews");
+              setShowModal(true);
+            }}
+            variant="metal"
+          >
+            {t("remake_bad_thumbnails")}
+          </Button>
           <Button
             onClick={() => {
               setAction("allBroken");
@@ -147,6 +162,20 @@ const Page: NextPageWithLayout = () => {
         </div>
       </div>
 
+      {showModal && action === "badPreviews" && (
+        <ConfirmationModal
+          title={t("remake_bad_thumbnails")}
+          onConfirmed={() => submit(action)}
+          toggleModal={setShowModal}
+        >
+          <ul className="px-5 list-disc">
+            <Trans
+              i18nKey="remake_bad_thumbnails_desc"
+              components={[<li key={0} />]}
+            />
+          </ul>
+        </ConfirmationModal>
+      )}
       {showModal && action === "allBroken" && (
         <ConfirmationModal
           title={t("regenerate_broken_links")}

@@ -313,7 +313,7 @@ export type LinkArchiveActionSchemaType = z.infer<
 >;
 
 export const DeletePreservationsSchema = z.object({
-  action: z.enum(["allAndRePreserve", "allBroken"]),
+  action: z.enum(["allAndRePreserve", "allBroken", "badPreviews"]),
 });
 
 export type DeletePreservationsSchemaType = z.infer<
