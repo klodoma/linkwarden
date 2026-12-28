@@ -33,6 +33,9 @@ export function getEmbeddedVideo(url?: string | null): EmbeddedVideo | null {
     return null;
   }
 
+  // A script's address can carry any host: javascript://youtube.com/...
+  if (!/^https?:$/.test(parsed.protocol)) return null;
+
   // The time is in the query or, in older addresses, after the "#"
   const { searchParams: query } = parsed;
   const hash = new URLSearchParams(parsed.hash.slice(1));

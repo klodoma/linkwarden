@@ -52,6 +52,8 @@ describe("getEmbeddedVideo", () => {
     "https://notvimeo.com/123456",
     "https://www.dailymotion.com/video/x1",
     "javascript:alert(1)",
+    `javascript://www.youtube.com/watch?v=${ID}&x=%0aalert(1)`,
+    "javascript://vimeo.com/123456?%0aalert(1)",
     "not an address",
     "",
     null,
