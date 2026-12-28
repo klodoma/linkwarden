@@ -200,6 +200,7 @@ export const makeLink = (
     metaDescription: null,
     indexVersion: 1,
     lastPreserved: saving ? null : daysAgo(1),
+    refreshing: false,
     createdAt: daysAgo(Math.max(0, 60 - spec.id)),
     updatedAt: daysAgo(1),
     tags,

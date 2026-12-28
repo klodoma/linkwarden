@@ -1,7 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import handler from "./index";
 import { prisma } from "@linkwarden/prisma";
-import { removeFiles } from "@linkwarden/filesystem";
 import verifyUser from "@/lib/api/verifyUser";
 import getPermission from "@/lib/api/getPermission";
 
@@ -11,7 +10,6 @@ vi.mock("@linkwarden/prisma", () => ({
     link: { findMany: vi.fn(), updateMany: vi.fn() },
   },
 }));
-vi.mock("@linkwarden/filesystem", () => ({ removeFiles: vi.fn() }));
 vi.mock("@/lib/api/verifyUser", () => ({ default: vi.fn() }));
 vi.mock("@/lib/api/getPermission", () => ({ default: vi.fn() }));
 
@@ -49,32 +47,39 @@ describe("PUT /api/v1/collections/[id]/archive", () => {
     vi.mocked(prisma.link.findMany).mockResolvedValue([
       link(1),
       link(2, { url: null, clientSide: true }), // an uploaded file
-      link(3, { clientSide: true }), // a copy uploaded to a web link
       link(4, { url: null }),
       link(5, { url: "not a url" }),
-      link(6, { clientSide: null }),
+      link(6),
     ] as any);
 
     const res = await put();
 
     expect(res.status).toHaveBeenCalledWith(200);
-    expect(vi.mocked(removeFiles).mock.calls).toEqual([
-      [1, 5],
-      [6, 5],
-    ]);
-    expect(vi.mocked(prisma.link.updateMany).mock.calls[0][0].where).toEqual({
-      id: { in: [1, 6] },
+    // Links with a file the user uploaded aren't even asked for
+    expect(vi.mocked(prisma.link.findMany).mock.calls[0][0]!.where).toEqual({
+      AND: [
+        { collectionId: { in: [5] } },
+        { url: { not: null }, clientSide: false },
+      ],
     });
+    // Only queued: the copies they have aren't touched
+    expect(vi.mocked(prisma.link.updateMany).mock.calls).toEqual([
+      [
+        {
+          where: { id: { in: [1, 6] } },
+          data: { refreshing: true, lastPreserved: null },
+        },
+      ],
+    ]);
   });
 
-  it("deletes nothing when the collection holds only uploads", async () => {
+  it("changes nothing when the collection holds only uploads", async () => {
     vi.mocked(prisma.link.findMany).mockResolvedValue([
       link(2, { url: null, clientSide: true }),
     ] as any);
 
     await put();
 
-    expect(removeFiles).not.toHaveBeenCalled();
     expect(prisma.link.updateMany).not.toHaveBeenCalled();
   });
 });

@@ -5,6 +5,7 @@ import {
   oldPath,
   pick,
   randomPath,
+  withoutUnfinished,
 } from "./storagePathParity.helpers";
 
 const calls = vi.hoisted(() => [] as { fn: string; args: unknown[] }[]);
@@ -32,6 +33,7 @@ vi.mock("fs", async () => {
     promises: {
       mkdir: async (...a: unknown[]) => rec("promises.mkdir")(...a),
       writeFile: async (...a: unknown[]) => rec("promises.writeFile")(...a),
+      rename: async (...a: unknown[]) => rec("promises.rename")(...a),
     },
   };
   return { default: fsFake, ...fsFake };
@@ -109,12 +111,15 @@ for (const seed of [11, 12, 13]) {
       expect(
         calls.map((c) => [
           c.fn,
-          c.args[0],
-          c.fn === "rename" ? c.args[1] : null,
+          c.fn.startsWith("promises.")
+            ? withoutUnfinished(c.args[0])
+            : c.args[0],
+          c.fn.endsWith("rename") ? c.args[1] : null,
         ])
       ).toEqual([
         ["promises.mkdir", w.dirname(want), null],
         ["promises.writeFile", want, null],
+        ["promises.rename", want, want],
         ["mkdirSync", want, null],
         ["existsSync", want, null],
         ["existsSync", want, null],

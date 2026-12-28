@@ -32,10 +32,13 @@ const handleScreenshotAndPdf = async (
                 "Error archiving as Screenshot: Buffer size exceeded"
               );
 
-            await createFile({
-              data: screenshot,
-              filePath: `archives/${linkExists.collectionId}/${link.id}.jpeg`,
-            });
+            if (
+              (await createFile({
+                data: screenshot,
+                filePath: `archives/${linkExists.collectionId}/${link.id}.jpeg`,
+              })) === false
+            )
+              return;
             await prisma.link.update({
               where: { id: link.id },
               data: {
@@ -71,10 +74,13 @@ const handleScreenshotAndPdf = async (
                 "Error archiving as PDF: Buffer size exceeded"
               );
 
-            await createFile({
-              data: pdf,
-              filePath: `archives/${linkExists.collectionId}/${link.id}.pdf`,
-            });
+            if (
+              (await createFile({
+                data: pdf,
+                filePath: `archives/${linkExists.collectionId}/${link.id}.pdf`,
+              })) === false
+            )
+              return;
 
             await prisma.link.update({
               where: { id: link.id },

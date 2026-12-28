@@ -14,7 +14,8 @@ export default async function fetchHeaders(url: string) {
 
     const response = await Promise.race([responsePromise, timeoutPromise]);
 
-    return (response as Response)?.headers || null;
+    // Those of an error page say nothing about the link
+    return (response as Response)?.ok ? (response as Response).headers : null;
   } catch (err) {
     console.log(err);
     return null;

@@ -191,12 +191,6 @@ const Page: NextPageWithLayout = () => {
               }}
             />
           </ul>
-          <div role="alert" className="alert alert-warning mt-3">
-            <i className="bi-exclamation-triangle text-xl" />
-            <span>
-              <b>{t("warning")}:</b> {t("irreversible_action_warning")}
-            </span>
-          </div>
         </ConfirmationModal>
       )}
       {showModal && action === "allAndRePreserve" && (

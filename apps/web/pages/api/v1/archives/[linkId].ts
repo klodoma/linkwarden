@@ -300,6 +300,8 @@ async function handlePost(req: NextApiRequest, res: NextApiResponse) {
               ? `archives/${collectionPermissions.id}/${linkId + suffix}`
               : undefined,
           clientSide: true,
+          // What the user sent isn't replaced by a refresh asked for before it
+          refreshing: false,
           updatedAt: new Date().toISOString(),
         },
       });

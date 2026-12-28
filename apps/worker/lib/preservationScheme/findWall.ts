@@ -24,6 +24,24 @@ export function leadsToWall(askedFor: string, endedAt: string) {
   }
 }
 
+/** Whether a link to a page further in ended up on the site's first page. */
+export function leadsToHomePage(askedFor: string, endedAt: string) {
+  try {
+    const asked = new URL(askedFor);
+    const ended = new URL(endedAt);
+
+    return (
+      asked.pathname !== "/" &&
+      ended.pathname === "/" &&
+      // A site can show its pages by these, as /?p=12 or /#/page
+      !ended.search &&
+      !ended.hash
+    );
+  } catch {
+    return false;
+  }
+}
+
 export type Wall = "captcha" | "login" | "cookies";
 
 // Runs in the page, through page.evaluate, so it can't use anything from

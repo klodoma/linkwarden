@@ -2,7 +2,7 @@ import type { NextApiRequest, NextApiResponse } from "next";
 import verifyUser from "@/lib/api/verifyUser";
 import { prisma } from "@linkwarden/prisma";
 import { DeletePreservationsSchema } from "@linkwarden/lib/schemaValidation";
-import { removeFiles } from "@linkwarden/filesystem";
+import refreshCopies from "@/lib/api/refreshCopies";
 import { ArchivalSettings } from "@linkwarden/types/global";
 import { isArchivalTag } from "@linkwarden/lib/isArchivalTag";
 import remakeBadPreviews from "@/lib/api/remakeBadPreviews";
@@ -36,34 +36,7 @@ export default async function links(req: NextApiRequest, res: NextApiResponse) {
     const { action } = dataValidation.data;
 
     if (action === "allAndRePreserve") {
-      const allLinks = await prisma.link.findMany({
-        where: {
-          collection: {
-            ownerId: user.id,
-          },
-          type: "url",
-          url: {
-            not: null,
-          },
-        },
-      });
-      for (const link of allLinks) {
-        await removeFiles(link.id, link.collectionId);
-        await prisma.link.update({
-          where: { id: link.id },
-          data: {
-            image: null,
-            pdf: null,
-            readable: null,
-            monolith: null,
-            preview: null,
-            lastPreserved: null,
-            indexVersion: null,
-          },
-        });
-
-        console.log("Deleted preservation link:", link.id);
-      }
+      await refreshCopies({ collection: { ownerId: user.id }, type: "url" });
 
       return res.status(200).json({ response: "Success." });
     } else if (action === "badPreviews") {
