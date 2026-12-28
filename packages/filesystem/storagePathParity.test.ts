@@ -5,6 +5,7 @@ import {
   oldPath,
   pick,
   randomPath,
+  withoutUnfinished,
 } from "./storagePathParity.helpers";
 
 const calls = vi.hoisted(() => [] as { fn: string; args: unknown[] }[]);
@@ -21,6 +22,7 @@ vi.mock("fs", async () => {
   const promises = {
     mkdir: async (...a: unknown[]) => rec("promises.mkdir")(...a),
     writeFile: async (...a: unknown[]) => rec("promises.writeFile")(...a),
+    rename: async (...a: unknown[]) => rec("promises.rename")(...a),
   };
   const fsFake = {
     existsSync: rec("existsSync", true),
@@ -102,10 +104,12 @@ describe("every local helper hands fs the same path as the old formula (posix)",
 
         calls.length = 0;
         await createFile({ filePath: fp, data: "x" });
-        expect(calls.map((c) => [c.fn, c.args[0]])).toEqual([
+        expect(calls.map((c) => [c.fn, withoutUnfinished(c.args[0])])).toEqual([
           ["promises.mkdir", path.dirname(want)],
           ["promises.writeFile", want],
+          ["promises.rename", want],
         ]);
+        expect(calls[2].args).toEqual([calls[1].args[0], want]);
 
         calls.length = 0;
         createFolder({ filePath: fp });

@@ -228,6 +228,8 @@ model Link {
   metaDescription String?
   indexVersion    Int?
   lastPreserved   DateTime?
+  /// Being saved again. Its copies are kept until there are new ones.
+  refreshing      Boolean     @default(false)
   importDate      DateTime?
   createdAt       DateTime    @default(now())
   updatedAt       DateTime    @default(now()) @updatedAt

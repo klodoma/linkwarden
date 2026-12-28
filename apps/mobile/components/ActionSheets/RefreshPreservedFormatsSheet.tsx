@@ -67,8 +67,9 @@ export default function RefreshPreservedFormatsSheet(
 
       <View className="px-8 pb-5">
         <Text className="text-base-content">
-          This will delete the current preserved formats and re-preserve this
-          link.
+          This link will be saved again. A saved copy is replaced only once
+          there is a new one, so a page that is no longer online keeps its copy.
+          Files you uploaded are kept.
         </Text>
 
         <Button

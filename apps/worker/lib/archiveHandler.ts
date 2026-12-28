@@ -22,6 +22,7 @@ import handleScreenshotAndPdf, {
   autoScroll,
 } from "./preservationScheme/handleScreenshotAndPdf";
 import keepDisplayedImages from "./preservationScheme/keepDisplayedImages";
+import findWall, { leadsToHomePage } from "./preservationScheme/findWall";
 import clearCookieBanners from "./preservationScheme/clearCookieBanners";
 import {
   getAdBlocker,
@@ -42,6 +43,7 @@ import {
 import protectPageRequests from "./protectPageRequests";
 import { pageCopyShowsNothing } from "@linkwarden/lib/pageCopies";
 import { getXPostId } from "@linkwarden/lib/xPost";
+import { formatAvailable } from "@linkwarden/lib/formatStats";
 
 const BROWSER_TIMEOUT = Number(process.env.BROWSER_TIMEOUT) || 5;
 
@@ -52,10 +54,36 @@ const needsOnlyPreview = (link: LinkWithCollectionOwnerAndTags) =>
     !link.preview && link.readable && link.image && link.monolith && link.pdf
   );
 
+/**
+ * A refresh saves every format again, so the link goes on as one that has none.
+ * The database keeps the copies there are, and each stays until its new one
+ * takes its place: a page can be gone, or show only an error by now.
+ *
+ * Of a link the user sent a file for, nothing says which of its copies that is,
+ * so only its text and what it lacks are saved again.
+ */
+const withoutCopies = (
+  link: LinkWithCollectionOwnerAndTags
+): LinkWithCollectionOwnerAndTags => {
+  const kept = (format: "image" | "pdf" | "monolith" | "preview") =>
+    link.clientSide && formatAvailable(link, format) ? link[format] : null;
+
+  return {
+    ...link,
+    image: kept("image"),
+    pdf: kept("pdf"),
+    monolith: kept("monolith"),
+    preview: kept("preview"),
+    readable: null,
+  };
+};
+
 export default async function archiveHandler(
-  link: LinkWithCollectionOwnerAndTags,
+  savedLink: LinkWithCollectionOwnerAndTags,
   browser: Browser | null
 ) {
+  const link = savedLink.refreshing ? withoutCopies(savedLink) : savedLink;
+
   const user = link.collection?.owner;
   const previewOnly = needsOnlyPreview(link);
 
@@ -99,11 +127,12 @@ export default async function archiveHandler(
       where: { id: link.id },
       data: {
         lastPreserved: new Date().toISOString(),
-        readable: "unavailable",
-        image: "unavailable",
-        monolith: "unavailable",
-        pdf: "unavailable",
-        preview: previewSaved ? undefined : "unavailable",
+        refreshing: false,
+        readable: savedLink.readable ? undefined : "unavailable",
+        image: savedLink.image ? undefined : "unavailable",
+        monolith: savedLink.monolith ? undefined : "unavailable",
+        pdf: savedLink.pdf ? undefined : "unavailable",
+        preview: previewSaved || savedLink.preview ? undefined : "unavailable",
         indexVersion: null,
       },
     });
@@ -216,10 +245,7 @@ export default async function archiveHandler(
           return;
         }
 
-        const { linkType, imageExtension } = await determineLinkType(
-          link.id,
-          link.url
-        );
+        const { linkType, imageExtension } = await determineLinkType(link);
 
         // send to archive.org
         if (archivalSettings.archiveAsWaybackMachine && link.url) {
@@ -295,6 +321,28 @@ export default async function archiveHandler(
             await waitForPageToSettle(page);
           }
 
+          const standIn = showingUpload
+            ? null
+            : await findStandIn(page, link.url, response);
+
+          // An error page, a captcha or a login the site led to isn't the page
+          // the link is to, so no copy of it is kept
+          if (standIn === "other page") {
+            console.log(`No copies for link ${link.id}: not the page itself`);
+
+            if (!link.preview && !previewSaved)
+              await handleArchivePreview(link, page, {
+                failed: isError(response),
+              }).catch((err) => console.error(err));
+            return;
+          }
+
+          // Something may stand in front of the page, or in its place. That will
+          // do for a first copy, but not instead of one there is.
+          const mayReplace = (
+            format: "readable" | "image" | "pdf" | "monolith"
+          ) => standIn === null || !formatAvailable(savedLink, format);
+
           const metaDescription = await page.evaluate(() => {
             const description = document.querySelector(
               'meta[name="description"]'
@@ -302,7 +350,7 @@ export default async function archiveHandler(
             return description?.getAttribute("content") ?? undefined;
           });
 
-          if (!isPost)
+          if (!isPost && (standIn === null || !savedLink.refreshing))
             await prisma.link.update({
               where: { id: link.id },
               data: {
@@ -314,22 +362,38 @@ export default async function archiveHandler(
           const content = await page.content();
 
           // Preview
-          if (!link.preview && !previewSaved)
+          if (
+            !link.preview &&
+            !previewSaved &&
+            !(standIn === "home page" && formatAvailable(savedLink, "preview"))
+          )
             await handleArchivePreview(link, page, {
               failed: isError(response),
               uploaded: showingUpload,
             }).catch((err) => console.error(err));
 
           // Readability
-          if (archivalSettings.archiveAsReadable && !link.readable && !isPost)
+          if (
+            archivalSettings.archiveAsReadable &&
+            !link.readable &&
+            !isPost &&
+            mayReplace("readable")
+          )
             await handleReadability(content, link);
 
+          const screenshotAndPdfSettings = {
+            ...archivalSettings,
+            archiveAsScreenshot:
+              archivalSettings.archiveAsScreenshot && mayReplace("image"),
+            archiveAsPDF: archivalSettings.archiveAsPDF && mayReplace("pdf"),
+          };
           const archiveScreenshotOrPdf =
-            (archivalSettings.archiveAsScreenshot && !link.image) ||
-            (archivalSettings.archiveAsPDF && !link.pdf);
+            (screenshotAndPdfSettings.archiveAsScreenshot && !link.image) ||
+            (screenshotAndPdfSettings.archiveAsPDF && !link.pdf);
           const archiveMonolith =
             archivalSettings.archiveAsMonolith &&
             !link.monolith &&
+            mayReplace("monolith") &&
             link.url &&
             isWebpageForMonolith(link.url);
 
@@ -341,7 +405,7 @@ export default async function archiveHandler(
           // Screenshot/PDF
           if (archiveScreenshotOrPdf) {
             await removeAds();
-            await handleScreenshotAndPdf(link, page, archivalSettings);
+            await handleScreenshotAndPdf(link, page, screenshotAndPdfSettings);
           }
 
           // Monolith
@@ -385,6 +449,7 @@ export default async function archiveHandler(
         where: { id: link.id },
         data: {
           lastPreserved: new Date().toISOString(),
+          refreshing: false,
           readable: !finalLink.readable ? "unavailable" : undefined,
           image: !finalLink.image ? "unavailable" : undefined,
           monolith: !finalLink.monolith ? "unavailable" : undefined,
@@ -393,6 +458,16 @@ export default async function archiveHandler(
           indexVersion: null,
         },
       });
+
+      // The one the new screenshot took the place of, where its name differs
+      if (
+        savedLink.refreshing &&
+        formatAvailable(savedLink, "image") &&
+        formatAvailable(finalLink, "image") &&
+        finalLink.collectionId === savedLink.collectionId &&
+        finalLink.image !== savedLink.image
+      )
+        await removeFile({ filePath: savedLink.image! });
     } else {
       await removeFiles(link.id, link.collectionId);
     }
@@ -403,6 +478,30 @@ export default async function archiveHandler(
 
 const isError = (response: Response | null) =>
   Boolean(response && response.status() >= 400);
+
+/**
+ * Whether the browser shows something other than the page it was sent to:
+ * "other page" where that is certain, "home page" where the site led to its
+ * first page, as many do for one that is gone, "maybe" where a login box or a
+ * cookie notice covers it or it can't be told, null where it shows the page.
+ */
+async function findStandIn(
+  page: Page,
+  url: string | null,
+  response: Response | null
+): Promise<"other page" | "home page" | "maybe" | null> {
+  if (isError(response)) return "other page";
+
+  try {
+    const wall = await findWall(page, url);
+    if (wall === null)
+      return url && leadsToHomePage(url, page.url()) ? "home page" : null;
+    return wall === "address" || wall === "captcha" ? "other page" : "maybe";
+  } catch {
+    // The page moved on while it was looked at
+    return "maybe";
+  }
+}
 
 // Marks a link done whose preview alone was made again, whether that worked or
 // not. Without a new one the card shows the site's colour and icon, and the old
@@ -455,10 +554,12 @@ async function scrollThroughPage(page: Page) {
 }
 
 // Determine the type of the link based on its content-type header.
-async function determineLinkType(
-  linkId: number,
-  url?: string | null
-): Promise<{
+async function determineLinkType({
+  id: linkId,
+  url,
+  type,
+  refreshing,
+}: LinkWithCollectionOwnerAndTags): Promise<{
   linkType: "url" | "pdf" | "image";
   imageExtension: "png" | "jpeg";
 }> {
@@ -468,6 +569,7 @@ async function determineLinkType(
   if (!url) return { linkType: "url", imageExtension };
 
   const headers = await fetchHeaders(url);
+
   const contentType = headers?.get("content-type");
 
   if (contentType?.includes("application/pdf")) {
@@ -476,6 +578,10 @@ async function determineLinkType(
     linkType = "image";
     if (contentType.includes("image/jpeg")) imageExtension = "jpeg";
     else if (contentType.includes("image/png")) imageExtension = "png";
+  } else if (refreshing && (type === "pdf" || type === "image")) {
+    // A file whose address gives no answer now, or a page, is gone or out of
+    // reach. It is asked for as a file, so no copy of that page replaces it.
+    return { linkType: type, imageExtension };
   }
 
   await prisma.link.update({

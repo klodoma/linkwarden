@@ -3,10 +3,12 @@ import { prisma } from "@linkwarden/prisma";
 import verifyUser from "@/lib/api/verifyUser";
 import { UsersAndCollections } from "@linkwarden/prisma/client";
 import getPermission from "@/lib/api/getPermission";
-import { removeFiles } from "@linkwarden/filesystem";
-import isValidUrl from "@/lib/shared/isValidUrl";
+import refreshCopies from "@/lib/api/refreshCopies";
 
-export default async function archive(req: NextApiRequest, res: NextApiResponse) {
+export default async function archive(
+  req: NextApiRequest,
+  res: NextApiResponse
+) {
   const user = await verifyUser({ req, res });
   if (!user) return;
 
@@ -57,36 +59,7 @@ export default async function archive(req: NextApiRequest, res: NextApiResponse)
 
     const collectionIds = await getSubCollectionIds(collectionId);
 
-    const allLinks = await prisma.link.findMany({
-      where: { collectionId: { in: collectionIds } },
-      select: { id: true, collectionId: true, url: true, clientSide: true },
-    });
-
-    // Only what can be fetched again may be deleted: an uploaded file
-    // (clientSide) or a link without a usable URL would be lost for good.
-    const links = allLinks.filter(
-      (link) => !link.clientSide && link.url && isValidUrl(link.url)
-    );
-
-    if (links.length > 0) {
-      await prisma.link.updateMany({
-        where: { id: { in: links.map((l) => l.id) } },
-        data: {
-          image: null,
-          pdf: null,
-          readable: null,
-          monolith: null,
-          preview: null,
-          lastPreserved: null,
-          indexVersion: null,
-          clientSide: false,
-        },
-      });
-
-      for (const link of links) {
-        await removeFiles(link.id, link.collectionId);
-      }
-    }
+    await refreshCopies({ collectionId: { in: collectionIds } });
 
     return res.status(200).json({
       response: "Collection links are being re-preserved.",

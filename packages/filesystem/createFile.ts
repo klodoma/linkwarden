@@ -49,12 +49,17 @@ export async function createFile({
     }
   } else {
     const creationPath = path.join(storageFolder(), filePath);
+    const unfinishedPath = `${creationPath}.${crypto.randomUUID()}.tmp`;
 
     try {
       await fs.mkdir(path.dirname(creationPath), { recursive: true });
-      await fs.writeFile(creationPath, new Uint8Array(bufferData));
+      // Beside it first, so a write that is cut short, as by a full disk, leaves
+      // the file that was there whole
+      await fs.writeFile(unfinishedPath, new Uint8Array(bufferData));
+      await fs.rename(unfinishedPath, creationPath);
       return true;
     } catch (err) {
+      await fs.rm(unfinishedPath, { force: true }).catch(() => {});
       console.error("Error writing file:", err);
       return false;
     }

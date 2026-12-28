@@ -80,10 +80,13 @@ const saveReadable = async (
         "Error archiving as Readability: Buffer size exceeded"
       );
 
-    await createFile({
-      data,
-      filePath: `archives/${collectionId}/${link.id}_readability.json`,
-    });
+    if (
+      (await createFile({
+        data,
+        filePath: `archives/${collectionId}/${link.id}_readability.json`,
+      })) === false
+    )
+      return;
 
     await prisma.link.update({
       where: { id: link.id },
