@@ -87,6 +87,7 @@ export default function VideoPlayerView({
               className="w-11 h-11 p-0"
               disabled={!onPrevious}
               onClick={onPrevious}
+              data-move="previous"
               title={t("previous_video")}
               aria-label={t("previous_video")}
             >
@@ -97,6 +98,7 @@ export default function VideoPlayerView({
               className="w-11 h-11 p-0"
               disabled={!onNext}
               onClick={onNext}
+              data-move="next"
               title={t("next_video")}
               aria-label={t("next_video")}
             >

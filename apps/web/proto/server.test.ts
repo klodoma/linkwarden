@@ -54,7 +54,7 @@ it("uses only addresses nobody can register, and public videos", () => {
       (url) => !/\.example$/.test(new URL(url).hostname)
     );
 
-    if (id === "videos" || id === "practice")
+    if (id === "videos")
       expect(real.every((url) => getEmbeddedVideo(url))).toBe(true);
     else expect(real).toEqual([]);
   }

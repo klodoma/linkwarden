@@ -11,8 +11,6 @@ export type Scene = {
   data?: "never" | "fails";
   // The page it opens on, when it is about one
   page?: string;
-  // The video player also repeats a part and plays slower. A proposal.
-  practice?: boolean;
 };
 
 export const SCENES: Scene[] = [
@@ -60,14 +58,6 @@ export const SCENES: Scene[] = [
     hint: "A collection of public videos, played over the page",
     world: videosWorld,
     page: "/collections/9",
-  },
-  {
-    id: "practice",
-    title: "Practice",
-    hint: "The same videos, played slower and one part again and again",
-    world: videosWorld,
-    page: "/collections/9",
-    practice: true,
   },
 ];
 

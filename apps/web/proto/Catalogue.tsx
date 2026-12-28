@@ -647,7 +647,10 @@ function VideoPlayers() {
         </div>
       </State>
       {PLAYER_STATES.map(player)}
-      <State name="Proposed: slower, and one part again" className="w-full">
+      <State
+        name="Under a YouTube video: slower, and one part again"
+        className="w-full"
+      >
         <PracticeState part={WHOLE} />
         <PracticeState part={{ from: 72, to: 85, on: true }} />
       </State>

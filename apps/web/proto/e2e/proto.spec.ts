@@ -433,6 +433,7 @@ test.describe("videos", () => {
       await next.click();
       await expect(title(page)).toHaveText(/lost dragon/);
       await expect.poll(() => asked.at(-1)).toContain("start=80");
+      await expect(next).toBeFocused();
 
       await page.keyboard.press("Shift+N");
       await expect(title(page)).toHaveText("One minute, upright");
@@ -509,8 +510,8 @@ test.describe("videos", () => {
     }
   );
 
-  withVideos("the practice scene repeats a part, slower", async ({ page }) => {
-    await page.goto("/proto/collections/9?scene=practice");
+  withVideos("a part repeats, slower", async ({ page }) => {
+    await page.goto("/proto/collections/9?scene=videos");
     await sign(page, FIRST).click();
     const practice = page.getByTestId("video-practice");
     await practice.getByRole("button", { name: "0.5×" }).click();

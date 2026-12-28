@@ -73,6 +73,21 @@ function OpenPlayer({ link }: LinkProps) {
     };
   }, []);
 
+  // The buttons are new with each video, and the keyboard stays on the one used
+  const moved = useRef<"previous" | "next">(undefined);
+  const move = (to: "previous" | "next", video: typeof link) => {
+    const used = document.activeElement?.closest(`[data-move="${to}"]`);
+    moved.current = used ? to : undefined;
+    show(video);
+  };
+  useEffect(() => {
+    if (document.activeElement !== document.body) return;
+    const button = dialog.current?.querySelector<HTMLElement>(
+      `[data-move="${moved.current}"]:enabled`
+    );
+    (button ?? dialog.current)?.focus();
+  }, [link.id]);
+
   return (
     <dialog
       ref={dialog}
@@ -96,8 +111,8 @@ function OpenPlayer({ link }: LinkProps) {
           position={position >= 0 ? position : undefined}
           count={videos.length}
           more={!!loadMore}
-          onPrevious={previous && (() => show(previous))}
-          onNext={next && (() => show(next))}
+          onPrevious={previous && (() => move("previous", previous))}
+          onNext={next && (() => move("next", next))}
           onClose={close}
         />
       </div>
@@ -127,7 +142,6 @@ function Video({
 
   const [speed, setSpeed] = useState(1);
   const [part, setPart] = useState<Part>(WHOLE);
-  const practice = useVideoPlayer((state) => state.practice) && isYoutube;
 
   const frame = useRef<HTMLIFrameElement>(null);
   const player = useYoutubePlayer(
@@ -206,7 +220,7 @@ function Video({
       onLeave={player.pause}
       isPublicRoute={router.pathname.startsWith("/public")}
       practice={
-        practice &&
+        isYoutube &&
         player.error === null && (
           <Practice
             time={player.time}

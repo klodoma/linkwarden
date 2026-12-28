@@ -31,24 +31,27 @@ export function VideoListProvider({
   query?: {
     hasNextPage?: boolean;
     isFetchingNextPage?: boolean;
+    isFetchNextPageError?: boolean;
     fetchNextPage?: () => unknown;
   };
   children: ReactNode;
 }) {
   const id = useId();
-  const { hasNextPage, isFetchingNextPage, fetchNextPage } = query ?? {};
+  const { isFetchingNextPage, fetchNextPage } = query ?? {};
+  // Not again after a failure, which would ask without end
+  const hasMore = query?.hasNextPage && !query.isFetchNextPageError;
 
   const list = useMemo<VideoList>(
     () => ({
       id,
       videos: (links ?? []).filter((link) => getEmbeddedVideo(link.url)),
-      loadMore: hasNextPage
+      loadMore: hasMore
         ? () => {
             if (!isFetchingNextPage) fetchNextPage?.();
           }
         : undefined,
     }),
-    [id, links, hasNextPage, isFetchingNextPage, fetchNextPage]
+    [id, links, hasMore, isFetchingNextPage, fetchNextPage]
   );
 
   const ref = useRef<VideoList | null>(null);

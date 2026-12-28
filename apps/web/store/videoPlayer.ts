@@ -15,8 +15,6 @@ type VideoPlayerStore = {
   link: Link | null;
   list: VideoList | null;
   opener: HTMLElement | null;
-  // Repeat a part and slower speed. Off until it is decided, see proto/.
-  practice: boolean;
   open: (link: Link, list: VideoList | null, opener: HTMLElement) => void;
   show: (link: Link) => void;
   // The page's list changed: it loaded more, or a link was edited
@@ -29,7 +27,6 @@ const useVideoPlayer = create<VideoPlayerStore>((set) => ({
   link: null,
   list: null,
   opener: null,
-  practice: false,
   open: (link, list, opener) => set({ link, list, opener }),
   show: (link) => set({ link }),
   update: (list) =>
