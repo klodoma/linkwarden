@@ -6,6 +6,7 @@ import type {
   LinkIncludingShortenedCollectionAndTags,
   TagIncludingLinkCount,
 } from "@linkwarden/types/global";
+import type { OfflineWorld } from "./offline";
 
 export const USER_ID = 1;
 const FRIEND_ID = 2;
@@ -15,6 +16,8 @@ export type World = {
   collections: CollectionIncludingMembersAndLinkCount[];
   links: LinkIncludingShortenedCollectionAndTags[];
   tags: TagIncludingLinkCount[];
+  // PROPOSAL: only in the scenes that show it
+  offline?: OfflineWorld;
 };
 
 const NEWEST = Date.UTC(2026, 10, 30, 9, 30);

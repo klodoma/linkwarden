@@ -30,6 +30,7 @@ import NewLinkModal from "./ModalContent/NewLinkModal";
 import NewCollectionModal from "./ModalContent/NewCollectionModal";
 import NewTagModal from "./ModalContent/NewTagModal";
 import UploadFileModal from "./ModalContent/UploadFileModal";
+import { useOfflineOption } from "./Offline/useOffline";
 import SearchModal, { isAppleDevice } from "./ModalContent/SearchModal";
 
 export default function Sidebar({
@@ -62,6 +63,7 @@ export default function Sidebar({
   const [uploadFileModal, setUploadFileModal] = useState(false);
 
   const { data: collections } = useCollections();
+  const offlineOption = useOfflineOption();
 
   const {
     data: tags = [],
@@ -150,6 +152,15 @@ export default function Sidebar({
               active={active === `/links/pinned`}
               sidebarIsCollapsed={collapsed}
             />
+            {offlineOption === "menu" && (
+              <SidebarHighlightLink
+                title={t("offline")}
+                href={`/offline`}
+                icon={"bi-hdd"}
+                active={active === `/offline`}
+                sidebarIsCollapsed={collapsed}
+              />
+            )}
             <SidebarHighlightLink
               title={t("collections")}
               href={`/collections`}

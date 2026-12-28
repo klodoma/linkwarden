@@ -17,6 +17,16 @@ import NewLinkModal from "@/components/ModalContent/NewLinkModal";
 import NewTagModal from "@/components/ModalContent/NewTagModal";
 import SearchModal from "@/components/ModalContent/SearchModal";
 import UploadFileModal from "@/components/ModalContent/UploadFileModal";
+import {
+  OfflineReasonModal,
+  OfflineVideoModal,
+} from "@/components/Offline/OfflineDialogs";
+import OfflineDownloadModal from "@/components/Offline/OfflineDownloadModal";
+import OfflineSettingsModal from "@/components/Offline/OfflineSettingsModal";
+import type {
+  CollectionOffline,
+  OfflineReason,
+} from "@/components/Offline/offline";
 
 type Context = {
   close: () => void;
@@ -44,6 +54,71 @@ const linkModal =
       onPin={() => {}}
       onUpdateArchive={() => {}}
       onOpenScriptLink={() => {}}
+    />
+  );
+
+const MB = 1_000_000;
+
+/** A collection's offline copies, as the dialogs and the catalogue show them. */
+export const offlineState = (
+  change: Partial<CollectionOffline> = {}
+): CollectionOffline => ({
+  enabled: true,
+  includeSubcollections: true,
+  through: null,
+  subcollections: 2,
+  saved: 18,
+  waiting: 0,
+  failed: 0,
+  linkOnly: 0,
+  bytes: 41 * MB,
+  estimate: {
+    own: {
+      links: 12,
+      bytes: 23 * MB,
+      kinds: [{ kind: "page", links: 12, bytes: 23 * MB }],
+    },
+    all: {
+      links: 20,
+      bytes: 41 * MB,
+      kinds: [
+        { kind: "page", links: 14, bytes: 34 * MB },
+        { kind: "picture", links: 3, bytes: 1.2 * MB },
+        { kind: "file", links: 1, bytes: 5.8 * MB },
+        { kind: "video", links: 2, bytes: 0 },
+      ],
+    },
+  },
+  space: { used: 3200 * MB, limit: 20_000 * MB, free: 52_000 * MB },
+  ...change,
+});
+
+const offlineSettings =
+  (change: Partial<CollectionOffline>) =>
+  // eslint-disable-next-line react/display-name
+  ({ close, collection }: Context) => (
+    <OfflineSettingsModal
+      collectionId={collection.id as number}
+      offline={offlineState(change)}
+      onClose={close}
+    />
+  );
+
+const offlineReason =
+  (reason: OfflineReason) =>
+  // eslint-disable-next-line react/display-name
+  ({ close, link }: Context) => (
+    <OfflineReasonModal
+      link={{
+        ...link,
+        offline: {
+          state: "failed",
+          kind: reason === "video" ? "video" : "page",
+          bytes: 0,
+          reason,
+        },
+      }}
+      onClose={close}
     />
   );
 
@@ -122,6 +197,66 @@ export const DIALOGS: Dialog[] = [
     title: "Delete a collection",
     render: ({ close, collection }) => (
       <DeleteCollectionModal onClose={close} activeCollection={collection} />
+    ),
+  },
+  {
+    id: "offline-on",
+    title: "Offline copies: switch on",
+    render: offlineSettings({ enabled: false, includeSubcollections: false }),
+  },
+  {
+    id: "offline-full",
+    title: "Offline copies: not enough space",
+    render: offlineSettings({
+      enabled: false,
+      space: { used: 19_980 * MB, limit: 20_000 * MB, free: 52_000 * MB },
+    }),
+  },
+  {
+    id: "offline-settings",
+    title: "Offline copies: settings, and switch off",
+    render: offlineSettings({}),
+  },
+  {
+    id: "offline-through",
+    title: "Offline copies: through the collection above",
+    render: offlineSettings({
+      enabled: false,
+      through: { id: 1, name: "Recipes" },
+    }),
+  },
+  {
+    id: "offline-login",
+    title: "Offline copies: a page behind a login",
+    render: offlineReason("login"),
+  },
+  {
+    id: "offline-gone",
+    title: "Offline copies: a page that is gone",
+    render: offlineReason("gone"),
+  },
+  {
+    id: "offline-video",
+    title: "Offline copies: a video that is not saved",
+    render: offlineReason("video"),
+  },
+  {
+    id: "offline-play",
+    title: "Offline copies: a saved video (player without a film)",
+    render: ({ close, link }) => (
+      <OfflineVideoModal link={link} onClose={close} />
+    ),
+  },
+  {
+    id: "offline-download",
+    title: "Offline copies: download",
+    render: ({ close, collection }) => (
+      <OfflineDownloadModal
+        collectionId={collection.id as number}
+        name={collection.name}
+        offline={offlineState({ failed: 2 })}
+        onClose={close}
+      />
     ),
   },
   {

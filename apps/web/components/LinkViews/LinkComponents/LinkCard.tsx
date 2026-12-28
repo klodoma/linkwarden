@@ -22,6 +22,9 @@ import useLocalSettingsStore from "@/store/localSettings";
 import LinkPin from "./LinkPin";
 import LinkFormats from "./LinkFormats";
 import openLink from "@/lib/client/openLink";
+import OfflineBadge from "@/components/Offline/OfflineBadge";
+import OfflineDialogs from "@/components/Offline/OfflineDialogs";
+import { useLinkOffline } from "@/components/Offline/useOffline";
 import { Separator } from "@/components/ui/separator";
 import { useDraggable } from "@dnd-kit/core";
 import { cn } from "@/lib/utils";
@@ -73,6 +76,7 @@ function LinkCard({
   const ref = useRef<HTMLDivElement>(null);
 
   const [linkModal, setLinkModal] = useState(false);
+  const offline = useLinkOffline(link);
 
   const [scriptWarningUrl, setScriptWarningUrl] = useState<string | null>(null);
 
@@ -95,17 +99,21 @@ function LinkCard({
     >
       <div ref={ref} className="h-full">
         <div
-          className="rounded-xl cursor-pointer h-full flex flex-col justify-between"
-          onClick={() =>
-            !editMode &&
+          className={cn(
+            "rounded-xl cursor-pointer h-full flex flex-col justify-between",
+            offline.missing && "opacity-60"
+          )}
+          onClick={() => {
+            if (editMode) return;
+            if (offline.onClick) return offline.onClick();
             openLink(
               link,
               user,
               () => setLinkModal(true),
               setScriptWarningUrl,
               isPublicRoute
-            )
-          }
+            );
+          }}
           {...listeners}
           {...attributes}
         >
@@ -170,6 +178,7 @@ function LinkCard({
                   onOpenScriptLink={setScriptWarningUrl}
                 />
               )}
+              <OfflineBadge offline={offline} />
             </div>
 
             {(show.collection || show.date) && (
@@ -195,6 +204,7 @@ function LinkCard({
 
         {/* Overlay on hover */}
         <div className="absolute pointer-events-none top-0 left-0 right-0 bottom-0 bg-base-100 bg-opacity-0 group-hover:bg-opacity-20 group-focus-within:opacity-20 rounded-xl duration-100"></div>
+        <OfflineDialogs link={link} offline={offline} />
         <LinkActions
           link={link}
           linkModal={linkModal}

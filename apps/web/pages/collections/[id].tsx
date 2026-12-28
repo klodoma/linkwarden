@@ -45,6 +45,14 @@ import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { NextPageWithLayout } from "../_app";
 import useLinkSort from "@/hooks/useLinkSort";
+import OfflineBar from "@/components/Offline/OfflineBar";
+import OfflineSettingsModal from "@/components/Offline/OfflineSettingsModal";
+import { isOffline } from "@/components/Offline/offline";
+import {
+  OfflineMode,
+  useCollectionOffline,
+  useOfflineOption,
+} from "@/components/Offline/useOffline";
 
 const Page: NextPageWithLayout = () => {
   const { t } = useTranslation();
@@ -126,6 +134,13 @@ const Page: NextPageWithLayout = () => {
   const [deleteCollectionModal, setDeleteCollectionModal] = useState(false);
   const [openAllWarning, setOpenAllWarning] = useState(false);
   const [editMode, setEditMode] = useState(false);
+
+  const offlineOption = useOfflineOption();
+  const { data: offline } = useCollectionOffline(activeCollection?.id);
+  const [offlineModal, setOfflineModal] = useState(false);
+  const [offlineMode, setOfflineMode] = useState(false);
+
+  useEffect(() => setOfflineMode(false), [router.query.id]);
 
   // A script-scheme link (javascript:/data:/vbscript:) that the current viewer
   // did not create is a stored-XSS risk; "Open all Links" warns once before
@@ -277,6 +292,13 @@ const Page: NextPageWithLayout = () => {
                 </DropdownMenuItem>
               )}
 
+              {permissions === true && offline && (
+                <DropdownMenuItem onClick={() => setOfflineModal(true)}>
+                  <i className="bi-hdd" />
+                  {t("offline_keep_copies")}
+                </DropdownMenuItem>
+              )}
+
               <DropdownMenuItem
                 onClick={() => setEditCollectionSharingModal(true)}
               >
@@ -373,6 +395,20 @@ const Page: NextPageWithLayout = () => {
 
       {activeCollection?.description && <p>{activeCollection.description}</p>}
 
+      {activeCollection && offline && isOffline(offline) && (
+        <OfflineBar
+          key={activeCollection.id}
+          collectionId={activeCollection.id as number}
+          name={activeCollection.name}
+          offline={offline}
+          canChange={permissions === true}
+          {...(offlineOption === "switch" && {
+            mode: offlineMode,
+            setMode: setOfflineMode,
+          })}
+        />
+      )}
+
       <Separator />
 
       {collections.some((e) => e.parentId === activeCollection?.id) && (
@@ -454,13 +490,15 @@ const Page: NextPageWithLayout = () => {
         )}
       </LinkListOptions>
 
-      <Links
-        editMode={editMode}
-        links={links}
-        layout={viewMode}
-        useData={data}
-        reorderable={canReorder}
-      />
+      <OfflineMode.Provider value={offlineMode && isOffline(offline)}>
+        <Links
+          editMode={editMode}
+          links={links}
+          layout={viewMode}
+          useData={data}
+          reorderable={canReorder}
+        />
+      </OfflineMode.Provider>
       {data.isLoadingError && <LoadFailed onRetry={() => data.refetch()} />}
       {!data.isLoading && !data.isLoadingError && links && !links[0] && (
         <NoLinksFound />
@@ -483,6 +521,13 @@ const Page: NextPageWithLayout = () => {
             <NewCollectionModal
               onClose={() => setNewCollectionModal(false)}
               parent={activeCollection}
+            />
+          )}
+          {offlineModal && offline && (
+            <OfflineSettingsModal
+              collectionId={activeCollection.id as number}
+              offline={offline}
+              onClose={() => setOfflineModal(false)}
             />
           )}
           {deleteCollectionModal && (

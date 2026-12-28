@@ -2,6 +2,7 @@ import type { NextApiRequest, NextApiResponse } from "next";
 // Not "./server": the build puts this file in a route's place, and looks for
 // relative imports in that route's folder
 import { NOT_IN_PROTOTYPE } from "@/proto/server";
+import { COPY_TEXT } from "@/proto/offline";
 import { POST_LINK_ID } from "@/proto/world";
 import { xPostCard } from "@linkwarden/lib/xPostCard";
 
@@ -32,6 +33,29 @@ const post =
   })}</foreignObject>
 </svg>`;
 
+// The made-up copy of a page, as the saved web page
+const savedPage = (id: number) => `<!doctype html>
+<html lang="en"><meta charset="utf-8"><title>A saved page</title>
+<meta name="viewport" content="width=device-width">
+<style>body{font:18px/1.6 Georgia,serif;max-width:42rem;margin:0 auto;padding:2rem 1.25rem;color:#222;background:#fff}svg{width:100%;height:auto;border-radius:.5rem}</style>
+<h1>A saved page</h1>${picture(id)}${COPY_TEXT.map((p) => `<p>${p}</p>`).join(
+  ""
+)}</html>`;
+
+// And of a file: a PDF of one empty page
+const savedPdf = () => {
+  const objects = [
+    "<</Type/Catalog/Pages 2 0 R>>",
+    "<</Type/Pages/Kids[3 0 R]/Count 1>>",
+    "<</Type/Page/Parent 2 0 R/MediaBox[0 0 595 842]/Contents 4 0 R/Resources<</Font<</F 5 0 R>>>>>>",
+    "<</Length 53>>stream\nBT /F 28 Tf 72 740 Td (A saved file, made up.) Tj ET \nendstream",
+    "<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>",
+  ];
+  return `%PDF-1.4\n${objects
+    .map((object, i) => `${i + 1} 0 obj${object}endobj\n`)
+    .join("")}trailer<</Size 6/Root 1 0 R>>\n%%EOF`;
+};
+
 // Stands in for every API route of the prototype's server. The browser's fetch
 // never gets here (see install.ts); pictures do, because the page loads them
 // with <img>.
@@ -48,6 +72,19 @@ export default function apiStub(req: NextApiRequest, res: NextApiResponse) {
           ? post()
           : picture(Number(archive[1]))
       );
+
+  // The viewer of a saved copy loads these in a frame or an image
+  if (archive) {
+    const id = Number(archive[1]);
+    const [type, copy] =
+      {
+        "0": ["image/svg+xml", picture(id)],
+        "1": ["image/svg+xml", picture(id)],
+        "2": ["application/pdf", savedPdf()],
+        "4": ["text/html; charset=utf-8", savedPage(id)],
+      }[url.searchParams.get("format") ?? ""] ?? [];
+    if (type) return res.status(200).setHeader("Content-Type", type).send(copy);
+  }
 
   // What the real route answers for a site without an icon
   if (url.pathname === "/api/v1/getFavicon") return res.status(204).end();

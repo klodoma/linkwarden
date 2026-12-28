@@ -24,6 +24,9 @@ import clsx from "clsx";
 import LinkPin from "./LinkPin";
 import LinkFormats from "./LinkFormats";
 import openLink from "@/lib/client/openLink";
+import OfflineBadge from "@/components/Offline/OfflineBadge";
+import OfflineDialogs from "@/components/Offline/OfflineDialogs";
+import { useLinkOffline } from "@/components/Offline/useOffline";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { useDraggable } from "@dnd-kit/core";
@@ -71,6 +74,7 @@ function LinkMasonry({
   const ref = useRef<HTMLDivElement>(null);
 
   const [linkModal, setLinkModal] = useState(false);
+  const offline = useLinkOffline(link);
 
   const [scriptWarningUrl, setScriptWarningUrl] = useState<string | null>(null);
 
@@ -91,17 +95,21 @@ function LinkMasonry({
     >
       <div ref={ref}>
         <div
-          className="rounded-xl cursor-pointer"
-          onClick={() =>
-            !editMode &&
+          className={cn(
+            "rounded-xl cursor-pointer",
+            offline.missing && "opacity-60"
+          )}
+          onClick={() => {
+            if (editMode) return;
+            if (offline.onClick) return offline.onClick();
             openLink(
               link,
               user,
               () => setLinkModal(true),
               setScriptWarningUrl,
               isPublicRoute
-            )
-          }
+            );
+          }}
           {...listeners}
           {...attributes}
         >
@@ -166,6 +174,7 @@ function LinkMasonry({
                 onOpenScriptLink={setScriptWarningUrl}
               />
             )}
+            <OfflineBadge offline={offline} />
 
             {show.description && link.description && (
               <p className={clsx("hyphens-auto text-sm w-full")}>
@@ -214,6 +223,7 @@ function LinkMasonry({
 
         {/* Overlay on hover */}
         <div className="absolute pointer-events-none top-0 left-0 right-0 bottom-0 bg-base-100 bg-opacity-0 group-hover:bg-opacity-20 group-focus-within:opacity-20 rounded-xl duration-100"></div>
+        <OfflineDialogs link={link} offline={offline} />
         <LinkActions
           link={link}
           linkModal={linkModal}

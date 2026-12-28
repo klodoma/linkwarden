@@ -14,6 +14,8 @@ module.exports = (nextConfig) => {
   return {
     ...nextConfig,
     ...(enabled && {
+      // A folder of its own, to run beside another build of the same checkout
+      distDir: process.env.PROTO_DIST_DIR || ".next",
       redirects: async () => [
         { source: "/", destination: "/dashboard", permanent: false },
         { source: "/proto", destination: "/dashboard", permanent: false },

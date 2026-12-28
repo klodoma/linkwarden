@@ -32,7 +32,8 @@ build is given that: `VERSION_JSON='{"branch":"...","commit":"<full sha>"}'` bef
 `yarn next build` (`lib/release.js` has the fields). Without it, it says so.
 
 It writes to `.next` like any other build, so build again without the setting
-before starting Linkwarden itself from the same folder.
+before starting Linkwarden itself from the same folder. To keep both, give the
+prototype a folder of its own: `PROTO_DIST_DIR=.next-proto`, for each command.
 
 Any other build answers 404 to `/proto/components` and has none of the rest.
 
@@ -41,7 +42,7 @@ Any other build answers 404 to `/proto/components` and has none of the rest.
 | File                                                                   | What it does                                                                                                                                                                                      |
 | ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `nextConfig.js`                                                        | Wraps `next.config.js`. With the setting on, swaps every API route, the database client and the server's session lookup for the stand-ins below. With it off, swaps `pages/proto/` for a 404 page |
-| `apiStub.ts`, `noDatabase.ts`, `noSession.ts`, `getServerSideProps.ts` | The stand-ins on the server. The only thing the API still answers is made-up preview pictures                                                                                                     |
+| `apiStub.ts`, `noDatabase.ts`, `noSession.ts`, `getServerSideProps.ts` | The stand-ins on the server. The only thing the API still answers is made-up pictures and copies                                                                                                  |
 | `install.ts`                                                           | Replaces the browser's `fetch` before the app starts. No request reaches an API route or another site                                                                                             |
 | `server.ts`                                                            | Answers what the app reads and writes, from a copy of the scene kept in the page                                                                                                                  |
 | `scenes.ts`, `world.ts`                                                | The scenes and their made-up data. Every address is under `.example`                                                                                                                              |

@@ -2,6 +2,15 @@
 // kept in memory. A write changes that copy only, so a dialog's result shows
 // until the page is reloaded.
 import { Sort, TagSort } from "@linkwarden/types/global";
+import {
+  collectionOffline,
+  COPY_TEXT,
+  offlineCopies,
+  offlineDownload,
+  retryOffline,
+  setCollectionOffline,
+  withOffline,
+} from "./offline";
 import { Scene } from "./scenes";
 import {
   makeCollection,
@@ -169,6 +178,36 @@ export function createServer(scene: Scene, theme?: string) {
     return ok(world.user);
   };
 
+  const offlineRoutes: Route[] = [
+    [
+      "GET",
+      /^\/api\/v1\/collections\/(\d+)\/offline$/,
+      (r) => ok(collectionOffline(world, r.id)),
+    ],
+    [
+      "PUT",
+      /^\/api\/v1\/collections\/(\d+)\/offline$/,
+      (r) => {
+        setCollectionOffline(world, r.id, r.body);
+        return ok(collectionOffline(world, r.id));
+      },
+    ],
+    [
+      "GET",
+      /^\/api\/v1\/collections\/(\d+)\/offline\/download$/,
+      (r) => ok(offlineDownload(world, r.id)),
+    ],
+    [
+      "POST",
+      /^\/api\/v1\/links\/(\d+)\/offline$/,
+      (r) => {
+        retryOffline(world, r.id, r.body);
+        return ok("Updated.");
+      },
+    ],
+    ["GET", /^\/api\/v1\/offline$/, () => ok(offlineCopies(world))],
+  ];
+
   // Routes that always answer, so every scene shows inside the app
   const account: Route[] = [
     [
@@ -195,7 +234,11 @@ export function createServer(scene: Scene, theme?: string) {
         },
       }),
     ],
-    ["GET", /^\/api\/v1\/config$/, () => ok(CONFIG)],
+    [
+      "GET",
+      /^\/api\/v1\/config$/,
+      () => ok({ ...CONFIG, OFFLINE_OPTION: world.offline?.option }),
+    ],
     ["GET", /^\/api\/v1\/users\/(\d+)$/, () => ok(world.user)],
     ["PUT", /^\/api\/v1\/users\/(\d+)$/, (r) => updateUser(r.body)],
     ["PUT", /^\/api\/v1\/users\/(\d+)\/preference$/, (r) => updateUser(r.body)],
@@ -300,7 +343,8 @@ export function createServer(scene: Scene, theme?: string) {
       /^\/api\/v1\/(search|public\/collections\/links)$/,
       (r) => {
         const { rows, nextCursor } = page(linkRows(r.query), r.query);
-        return { body: { data: { links: rows, nextCursor } } };
+        const links = rows.map((l) => withOffline(world, l));
+        return { body: { data: { links, nextCursor } } };
       },
     ],
     [
@@ -308,10 +352,22 @@ export function createServer(scene: Scene, theme?: string) {
       /^\/api\/v1\/links\/(\d+)$/,
       (r) => {
         const link = findLink(r.id);
-        return link ? ok(link) : notFound();
+        return link ? ok(withOffline(world, link)) : notFound();
       },
     ],
     ["GET", /^\/api\/v1\/links\/(\d+)\/highlights$/, () => ok([])],
+    // The text of a saved page. Its other copies are loaded by a frame or an
+    // image, so those come from the server (apiStub.ts).
+    [
+      "GET",
+      /^\/api\/v1\/archives\/(\d+)$/,
+      () => ({
+        body: { content: COPY_TEXT.map((p) => `<p>${p}</p>`).join("") },
+      }),
+    ],
+
+    // PROPOSAL: offline copies (offline.ts)
+    ...(world.offline ? offlineRoutes : []),
     [
       "POST",
       /^\/api\/v1\/links$/,

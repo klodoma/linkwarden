@@ -41,7 +41,11 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Checkbox as SmallCheckbox } from "@/components/ui/checkbox";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { DIALOGS } from "./dialogs";
+import OfflineBadge from "@/components/Offline/OfflineBadge";
+import OfflineBar from "@/components/Offline/OfflineBar";
+import type { LinkOffline } from "@/components/Offline/offline";
+import { OfflineMode } from "@/components/Offline/useOffline";
+import { DIALOGS, offlineState } from "./dialogs";
 import { proto } from "./install";
 import { SCENES } from "./scenes";
 import { CONFIG } from "./server";
@@ -63,6 +67,7 @@ const SECTIONS = [
   ["collection-cards", "Collection cards", CollectionCards],
   ["link-cards", "Link cards", LinkCards],
   ["link-lists", "Link lists", LinkLists],
+  ["offline", "Offline copies (proposal)", OfflineCopies],
   ["buttons", "Buttons", Buttons],
   ["forms", "Forms", Forms],
   ["dialogs", "Dialogs", Dialogs],
@@ -525,6 +530,92 @@ function LinkLists() {
       <State name="Failed to load" className="w-full">
         <LoadFailed onRetry={() => {}} />
       </State>
+    </Both>
+  );
+}
+
+const COPIES: [string, LinkOffline][] = [
+  ["Page", { state: "saved", kind: "page", bytes: 1_900_000 }],
+  ["Text", { state: "saved", kind: "text", bytes: 40_000 }],
+  ["Picture", { state: "saved", kind: "picture", bytes: 410_000 }],
+  ["File", { state: "saved", kind: "file", bytes: 3_200_000 }],
+  ["Video", { state: "saved", kind: "video", bytes: 48_000_000 }],
+  ["Waiting", { state: "waiting", kind: "page", bytes: 0 }],
+  ...(["login", "gone", "unreachable", "space", "video"] as const).map(
+    (reason): [string, LinkOffline] => [
+      `Not saved: ${reason}`,
+      { state: "failed", kind: "page", bytes: 0, reason },
+    ]
+  ),
+];
+
+function OfflineCopies() {
+  const states = useLinkStates();
+  const props = useLinkProps();
+  const [mode, setMode] = useState(false);
+  if (!states.length) return null;
+
+  const bar = {
+    collectionId: 1,
+    name: "Recipes",
+    canChange: true,
+  };
+  const [{ link }] = states;
+  const withCopy = (offline: LinkOffline) => ({ ...link, offline });
+
+  return (
+    <Both>
+      <State name="A: with the switch Online / Offline" className="w-full">
+        <OfflineBar
+          {...bar}
+          mode={mode}
+          setMode={setMode}
+          offline={offlineState({ waiting: 2, failed: 2, linkOnly: 1 })}
+        />
+      </State>
+      <State name="B: without it. All saved" className="w-full">
+        <OfflineBar {...bar} offline={offlineState()} />
+      </State>
+      <State name="Just switched on" className="w-full">
+        <OfflineBar
+          {...bar}
+          offline={offlineState({ saved: 0, waiting: 20, bytes: 0 })}
+        />
+      </State>
+      <State name="Through the collection above" className="w-full">
+        <OfflineBar
+          {...bar}
+          canChange={false}
+          offline={offlineState({
+            enabled: false,
+            through: { id: 1, name: "Recipes" },
+          })}
+        />
+      </State>
+      <State name="On a link">
+        <div className="flex flex-col gap-2">
+          {COPIES.map(([name, copy]) => (
+            <OfflineBadge
+              key={name}
+              offline={{
+                copy,
+                dialog: null,
+                openCopy: () => {},
+                close: () => {},
+                onClick: undefined,
+                missing: false,
+              }}
+            />
+          ))}
+        </div>
+      </State>
+      <OfflineMode.Provider value={true}>
+        {[COPIES[0], COPIES[6]].map(([name, copy]) => (
+          <State key={name} name={`Offline: ${name}`} className="w-72">
+            <LinkCard {...props} link={withCopy(copy)} isSelected={false} />
+          </State>
+        ))}
+      </OfflineMode.Provider>
     </Both>
   );
 }

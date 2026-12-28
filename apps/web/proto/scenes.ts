@@ -1,3 +1,4 @@
+import { offlineWorld } from "./offline";
 import { bigWorld, emptyWorld, longWorld, normalWorld, World } from "./world";
 
 export type Scene = {
@@ -48,6 +49,19 @@ export const SCENES: Scene[] = [
     title: "Long names",
     hint: "Long names, 72 collections, 90 tags, 130 links",
     world: longWorld,
+  },
+  // PROPOSAL: two ways to open offline copies, for the owner to choose from
+  {
+    id: "offline-a",
+    title: "Offline A",
+    hint: "Proposal: a switch Online / Offline in the collection",
+    world: () => offlineWorld("switch"),
+  },
+  {
+    id: "offline-b",
+    title: "Offline B",
+    hint: "Proposal: a place of its own in the menu",
+    world: () => offlineWorld("menu"),
   },
 ];
 

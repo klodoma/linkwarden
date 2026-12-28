@@ -16,6 +16,9 @@ import LinkPin from "./LinkPin";
 import { atLeastOneFormatAvailable } from "@linkwarden/lib/formatStats";
 import LinkFormats from "./LinkFormats";
 import openLink from "@/lib/client/openLink";
+import OfflineBadge from "@/components/Offline/OfflineBadge";
+import OfflineDialogs from "@/components/Offline/OfflineDialogs";
+import { useLinkOffline } from "@/components/Offline/useOffline";
 import { useDraggable } from "@dnd-kit/core";
 import { TFunction } from "i18next";
 
@@ -58,6 +61,7 @@ function LinkList({
   } = useLocalSettingsStore();
 
   const [linkModal, setLinkModal] = useState(false);
+  const offline = useLinkOffline(link);
 
   const [scriptWarningUrl, setScriptWarningUrl] = useState<string | null>(null);
 
@@ -83,17 +87,21 @@ function LinkList({
         }
       >
         <div
-          className="flex items-center cursor-pointer w-full min-h-12"
-          onClick={() =>
-            !editMode &&
+          className={cn(
+            "flex items-center cursor-pointer w-full min-h-12",
+            offline.missing && "opacity-60"
+          )}
+          onClick={() => {
+            if (editMode) return;
+            if (offline.onClick) return offline.onClick();
             openLink(
               link,
               user,
               () => setLinkModal(true),
               setScriptWarningUrl,
               isPublicRoute
-            )
-          }
+            );
+          }}
           {...attributes}
           {...listeners}
         >
@@ -127,6 +135,7 @@ function LinkList({
                     onOpenScriptLink={setScriptWarningUrl}
                   />
                 )}
+                <OfflineBadge offline={offline} />
                 {show.collection && collection && (
                   <LinkCollection
                     link={link}
@@ -140,6 +149,7 @@ function LinkList({
           </div>
         </div>
         {!isPublicRoute && <LinkPin link={link} />}
+        <OfflineDialogs link={link} offline={offline} />
         <LinkActions
           link={link}
           linkModal={linkModal}

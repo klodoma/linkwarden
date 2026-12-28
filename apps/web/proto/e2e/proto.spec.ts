@@ -11,9 +11,10 @@ const test = base.extend<{ page: Page }>({
       const url = new URL(request.url());
       if (!url.protocol.startsWith("http")) return;
 
+      // Pictures, and a saved copy in the frame of its viewer
       const picture =
         /^\/api\/v1\/(archives\/\d+|getFavicon)$/.test(url.pathname) &&
-        request.resourceType() === "image";
+        ["image", "document"].includes(request.resourceType());
       if (
         url.origin !== new URL(baseURL!).origin ||
         (url.pathname.startsWith("/api/") && !picture)
@@ -334,7 +335,7 @@ test("the server has no API behind it", async ({ request }) => {
   for (const path of [
     "/api/v1/collections",
     "/api/v1/links/1",
-    "/api/v1/archives/1?format=4",
+    "/api/v1/archives/1?format=3",
     "/api/v1/auth/get-session",
   ]) {
     const response = await request.get(path);
