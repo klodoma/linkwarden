@@ -149,6 +149,9 @@ export const makeTag = (id: number, name: string): TagIncludingLinkCount =>
     _count: { links: 0 },
   }) as any;
 
+/** The link whose preview is that of a post without a picture (apiStub.ts). */
+export const POST_LINK_ID = 900;
+
 type LinkSpec = {
   id: number;
   name: string;

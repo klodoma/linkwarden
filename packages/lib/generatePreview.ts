@@ -2,6 +2,8 @@ import Jimp from "jimp";
 import { prisma } from "@linkwarden/prisma";
 import { createFile } from "@linkwarden/filesystem";
 
+const PREVIEW_WIDTH = 1000;
+
 export const generatePreview = async (
   buffer: Buffer,
   collectionId: number,
@@ -16,7 +18,10 @@ export const generatePreview = async (
         return false;
       }
 
-      image.resize(1000, Jimp.AUTO).quality(80);
+      // Never enlarged, which would only make the file bigger
+      if (image.getWidth() > PREVIEW_WIDTH)
+        image.resize(PREVIEW_WIDTH, Jimp.AUTO);
+      image.quality(80);
       const processedBuffer = await image.getBufferAsync(Jimp.MIME_JPEG);
 
       if (

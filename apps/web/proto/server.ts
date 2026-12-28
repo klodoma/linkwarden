@@ -493,6 +493,11 @@ export function createServer(scene: Scene, theme?: string) {
     ["GET", /^\/api\/v1\/tokens$/, () => ok([])],
     ["GET", /^\/api\/v1\/rss$/, () => ok([])],
     [
+      "DELETE",
+      /^\/api\/v1\/worker\/preservation$/,
+      () => ({ body: { response: "Success.", count: 3 } }),
+    ],
+    [
       "GET",
       /^\/api\/v1\/worker$/,
       () => ({

@@ -14,7 +14,9 @@ import {
   formatAvailable,
 } from "@linkwarden/lib/formatStats";
 import Link from "next/link";
+import { hasXPostPreview } from "@linkwarden/lib/xPost";
 import LinkIcon from "./LinkIcon";
+import LinkPlaceholder from "./LinkPlaceholder";
 import toast from "react-hot-toast";
 import LinkTypeBadge from "./LinkTypeBadge";
 import useLocalSettingsStore from "@/store/localSettings";
@@ -103,7 +105,9 @@ function LinkMasonry({
           {...listeners}
           {...attributes}
         >
-          {show.image && formatAvailable(link, "preview") && (
+          {show.image &&
+            (formatAvailable(link, "preview") ||
+              link.preview === "unavailable") && (
             <div>
               <div className="relative rounded-t-xl aspect-video overflow-hidden">
                 {formatAvailable(link, "preview") ? (
@@ -120,12 +124,18 @@ function LinkMasonry({
                     }}
                     unoptimized
                   />
-                ) : link.preview === "unavailable" ? null : (
+                ) : link.preview === "unavailable" ? (
+                  <LinkPlaceholder
+                    link={link}
+                    className="aspect-video w-full"
+                    blur={show.icon}
+                  />
+                ) : (
                   <div
                     className="duration-100 aspect-video w-full bg-opacity-80 skeleton rounded-none"
                   ></div>
                 )}
-                {show.icon && (
+                {show.icon && !hasXPostPreview(link) && (
                   <div className="absolute top-0 left-0 right-0 bottom-0 rounded-t-xl flex items-center justify-center rounded-md">
                     <LinkIcon link={link} />
                   </div>
