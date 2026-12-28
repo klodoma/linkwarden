@@ -45,7 +45,13 @@ import { DIALOGS } from "./dialogs";
 import { proto } from "./install";
 import { SCENES } from "./scenes";
 import { CONFIG } from "./server";
-import { makeCollection, makeLink, previewsOf, recount } from "./world";
+import {
+  makeCollection,
+  makeLink,
+  POST_LINK_ID,
+  previewsOf,
+  recount,
+} from "./world";
 
 const THEMES = ["light", "dark"] as const;
 type Theme = (typeof THEMES)[number];
@@ -411,6 +417,14 @@ const useLinkStates = () => {
     return [
       { name: "With a picture", link: link({}) },
       { name: "No picture", link: link({ id: 2, preview: "none" }) },
+      {
+        name: "Post on X without a picture",
+        link: link({
+          id: POST_LINK_ID,
+          name: "Wren Alder on X",
+          url: "https://x.com/i/status/1",
+        }),
+      },
 
       { name: "Being saved", link: link({ id: 3, preview: "saving" }) },
       {

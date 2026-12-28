@@ -13,6 +13,7 @@ import {
   atLeastOneFormatAvailable,
   formatAvailable,
 } from "@linkwarden/lib/formatStats";
+import { hasXPostPreview } from "@linkwarden/lib/xPost";
 import LinkIcon from "./LinkIcon";
 import LinkPlaceholder from "./LinkPlaceholder";
 import toast from "react-hot-toast";
@@ -138,7 +139,7 @@ function LinkCard({
                     className="aspect-video w-full bg-opacity-80 skeleton rounded-none"
                   ></div>
                 )}
-                {show.icon && (
+                {show.icon && !hasXPostPreview(link) && (
                   <div className="absolute top-0 left-0 right-0 bottom-0 rounded-t-xl flex items-center justify-center rounded-md">
                     <LinkIcon link={link} />
                   </div>

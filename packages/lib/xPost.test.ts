@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { getXPostId, isXUrl, parseXPost } from "./xPost";
+import { getXPostId, hasXPostPreview, isXUrl, parseXPost } from "./xPost";
 
 describe("getXPostId", () => {
   it.each([
@@ -32,6 +32,28 @@ describe("getXPostId", () => {
     expect(isXUrl("https://x.com/someone")).toBe(true);
     expect(isXUrl("https://netflix.com/")).toBe(false);
     expect(isXUrl("https://help.x.com/")).toBe(false);
+  });
+});
+
+describe("hasXPostPreview", () => {
+  const link = {
+    url: "https://x.com/someone/status/20",
+    preview: "archives/preview/1/2.jpeg",
+    icon: null,
+  };
+
+  it("is so for a post with a preview", () => {
+    expect(hasXPostPreview(link)).toBe(true);
+  });
+
+  it.each([
+    ["one without a preview", { preview: "unavailable" }],
+    ["one whose preview is being made", { preview: null }],
+    ["one the user gave an icon", { icon: "Star" }],
+    ["another page on X", { url: "https://x.com/someone" }],
+    ["another site", { url: "https://example.com/someone/status/20" }],
+  ])("isn't so for %s", (_, more) => {
+    expect(hasXPostPreview({ ...link, ...more })).toBe(false);
   });
 });
 

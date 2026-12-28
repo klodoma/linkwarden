@@ -4,10 +4,15 @@ import { generatePreview } from "@linkwarden/lib/generatePreview";
 import { safeFetch } from "@linkwarden/lib/safeFetch";
 import { getYoutubeId } from "@linkwarden/lib/youtubeId";
 import { getXPostId, parseXPost, XPost } from "@linkwarden/lib/xPost";
-import { isNearlyOneColour } from "@linkwarden/lib/pictureChecks";
+import { xPostCard } from "@linkwarden/lib/xPostCard";
+import {
+  isNearlyOneColour,
+  SCREENSHOT_SIZE,
+} from "@linkwarden/lib/pictureChecks";
 
 const PICTURE_TIMEOUT_MS = 15_000;
 const EMBED_TIMEOUT_MS = 20_000;
+const CARD_TIMEOUT_MS = 10_000;
 
 type LinkToPreview = Pick<Link, "id" | "collectionId" | "url">;
 
@@ -73,18 +78,64 @@ async function readXPost(
   }
 }
 
-async function saveXPostPicture(
+// The picture itself rather than its address, so the card needs nothing from
+// the network. One that can't be had is left out.
+async function embedPicture(url: string | null) {
+  if (!url) return null;
+
+  try {
+    const response = await safeFetch(url, { timeout: PICTURE_TIMEOUT_MS });
+    if (!response.ok) return null;
+
+    const picture = (await response.buffer()).toString("base64");
+    return `data:image/jpeg;base64,${picture}`;
+  } catch (error) {
+    console.error("Couldn't download an author's picture:", error);
+    return null;
+  }
+}
+
+// Draws a post as a card with its author and text
+async function saveXPostCard(
+  post: XPost,
+  link: LinkToPreview,
+  context: BrowserContext
+) {
+  const avatar = await embedPicture(post.avatar);
+  const page = await context.newPage();
+
+  try {
+    await page.setViewportSize(SCREENSHOT_SIZE);
+    await page.setContent(
+      `<!doctype html><body style="margin: 0">${xPostCard({
+        ...post,
+        avatar,
+      })}</body>`,
+      { waitUntil: "load", timeout: CARD_TIMEOUT_MS }
+    );
+    const card = await page.screenshot({ timeout: CARD_TIMEOUT_MS });
+
+    return await generatePreview(card, link.collectionId, link.id);
+  } catch (error) {
+    console.error("Couldn't draw the card of a post:", error);
+    return false;
+  } finally {
+    await page.close().catch(() => {});
+  }
+}
+
+async function saveXPostPreview(
   id: string,
   link: LinkToPreview,
   context: BrowserContext
 ) {
   const post = await readXPost(id, context);
+  if (!post) return false;
 
-  for (const picture of [post?.picture, post?.avatar]) {
-    if (picture && (await savePictureFrom(picture, link))) return true;
-  }
+  if (post.picture && (await savePictureFrom(post.picture, link))) return true;
+  if (post.text && (await saveXPostCard(post, link, context))) return true;
 
-  return false;
+  return post.avatar ? await savePictureFrom(post.avatar, link) : false;
 }
 
 /**
@@ -101,7 +152,7 @@ export default async function saveDirectPreview(
     if (youtubeId) return await saveYoutubeThumbnail(youtubeId, link);
 
     const postId = getXPostId(link.url);
-    if (postId && context) return await saveXPostPicture(postId, link, context);
+    if (postId && context) return await saveXPostPreview(postId, link, context);
   } catch (error) {
     console.error("Couldn't get a preview without the page:", error);
   }

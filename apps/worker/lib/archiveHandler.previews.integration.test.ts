@@ -316,8 +316,55 @@ describe("the preview of a post on X", () => {
     expect(opened[0]).toContain("id=20");
   });
 
-  it("is the author's picture for a post without one", async () => {
+  // A pixel of the saved preview, in a drawing 1280 wide
+  const pixel = async (
+    link: { preview: string | null },
+    x: number,
+    y: number
+  ) => {
+    const image = await Jimp.read(fileOf(link.preview!));
+    const scale = image.getWidth() / 1280;
+    return Jimp.intToRGBA(image.getPixelColor(x * scale, y * scale));
+  };
+
+  it("is a card with the author and the text for a post without a picture", async () => {
+    showPost({ __typename: "Tweet", text: "<b>Hello</b> & goodbye", user });
+
+    const link = await archiveNew("https://x.com/madeup/status/20");
+
+    // Not the size of a screenshot, which the action takes for a bad preview
+    expect(link.size?.width).toBe(1000);
+    // The author's picture, whose right half is blue, on the dark card
+    const author = await pixel(link, 72 + 100, 64 + 68);
+    expect(author.b).toBeGreaterThan(author.r + 60);
+    expect((await pixel(link, 20, 20)).r).toBeLessThan(40);
+  });
+
+  it("is that card without the author's picture when it can't be downloaded", async () => {
     showPost({ __typename: "Tweet", text: "Hello", user });
+    pictures["https://pbs.twimg.com/profile_images/1/a_400x400.jpg"] =
+      new Error("Timed out");
+
+    const link = await archiveNew("https://x.com/madeup/status/20");
+
+    expect(link.size?.width).toBe(1000);
+  });
+
+  it("is that card when the post's own picture can't be downloaded", async () => {
+    showPost({
+      __typename: "Tweet",
+      text: "Look",
+      user,
+      mediaDetails: [{ media_url_https: "https://pbs.twimg.com/media/A.jpg" }],
+    });
+
+    const link = await archiveNew("https://x.com/madeup/status/20");
+
+    expect(link.size?.width).toBe(1000);
+  });
+
+  it("is the author's picture for a post with neither text nor picture", async () => {
+    showPost({ __typename: "Tweet", text: "", user });
 
     const link = await archiveNew("https://x.com/madeup/status/20");
 

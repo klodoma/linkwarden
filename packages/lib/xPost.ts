@@ -25,6 +25,19 @@ export function getXPostId(url?: string | null): string | null {
   );
 }
 
+/**
+ * Whether a link's preview is that of a post, which says whose it is. The
+ * link's icon isn't laid over it then, unless the user chose one.
+ */
+export const hasXPostPreview = (link: {
+  url?: string | null;
+  icon?: string | null;
+  preview?: string | null;
+}) =>
+  !link.icon &&
+  Boolean(link.preview?.startsWith("archives/")) &&
+  getXPostId(link.url) !== null;
+
 export type XPost = {
   name: string;
   handle: string;
