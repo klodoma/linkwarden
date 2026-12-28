@@ -274,6 +274,7 @@ test("the catalogue shows each part in light and dark", async ({ page }) => {
     "collection-cards",
     "link-cards",
     "link-lists",
+    "video-player",
     "buttons",
     "forms",
   ]) {
@@ -341,4 +342,190 @@ test("the server has no API behind it", async ({ request }) => {
     expect(response.status(), path).toBe(501);
     expect((await response.json()).response).toBe("Not in the prototype");
   }
+});
+
+// Stands in for YouTube's player: the tests ask no other site for anything
+const FAKE_PLAYER = `<!doctype html><body style="background:#123"><script>
+  const id = location.pathname.split("/").pop();
+  const say = (message) => parent.postMessage(JSON.stringify(message), "*");
+  let state = 1;
+  addEventListener("message", ({ data }) => {
+    const { event, func, args } = JSON.parse(data);
+    if (event === "listening") {
+      say({ event: "onReady", info: null });
+      if (id === "AAAAAAAAAAA") say({ event: "onError", info: 150 });
+      else say({ event: "infoDelivery", info: { playerState: 1, currentTime: 12 } });
+      return;
+    }
+    document.body.dataset.asked =
+      (document.body.dataset.asked || "") + " " + [func, ...args].join(",");
+    if (func === "pauseVideo") state = 2;
+    if (func === "playVideo") state = 1;
+    say({ event: "infoDelivery", info: { playerState: state,
+      ...(func === "seekTo" && { currentTime: args[0] }) } });
+  });
+</script>`;
+
+test.describe("videos", () => {
+  // Not the fixture's page, which fails on any request to another site. This
+  // one collects them, so that each test says which it expects.
+  const withVideos = base.extend<{ asked: string[] }>({
+    asked: [
+      async ({ page, baseURL }, use) => {
+        const asked: string[] = [];
+        page.on("request", (request) => {
+          const url = new URL(request.url());
+          if (url.protocol.startsWith("http") && !url.href.startsWith(baseURL!))
+            asked.push(url.href);
+        });
+        await page.route(/youtube|vimeo/, (route) =>
+          route.fulfill({ contentType: "text/html", body: FAKE_PLAYER })
+        );
+        await use(asked);
+      },
+      { auto: true },
+    ],
+  });
+
+  const player = (page: Page) => page.getByTestId("video-player");
+  const title = (page: Page) => page.getByTestId("video-title");
+  // By its label: a card that can be dragged is a button too, around this one
+  const sign = (page: Page, name: string) => page.getByLabel(`Play ${name}`);
+  const FIRST = "The rabbit and the three bullies";
+  const commands = (page: Page) =>
+    player(page).frameLocator("iframe").locator("body");
+
+  withVideos("nothing is asked before the click", async ({ page, asked }) => {
+    await page.goto("/proto/collections/9?scene=videos");
+    await expect(sign(page, FIRST)).toBeVisible();
+    expect(asked).toEqual([]);
+
+    await sign(page, FIRST).click();
+    await expect(player(page)).toBeVisible();
+    await expect.poll(() => asked.length).toBe(1);
+    expect(asked[0]).toContain(
+      "https://www.youtube-nocookie.com/embed/aqz-KE-bpKQ?"
+    );
+    // The card's own click opens the link's details
+    await expect(page.getByRole("dialog")).toHaveCount(1);
+  });
+
+  withVideos("Escape closes it and returns to the card", async ({ page }) => {
+    await page.goto("/proto/collections/9?scene=videos");
+    await sign(page, FIRST).click();
+    await expect(player(page)).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(player(page)).toHaveCount(0);
+    await expect(sign(page, FIRST)).toBeFocused();
+  });
+
+  withVideos(
+    "Previous and Next go past a page and an error",
+    async ({ page, asked }) => {
+      await page.goto("/proto/collections/9?scene=videos");
+      await sign(page, FIRST).click();
+      const previous = page.getByRole("button", { name: "Previous video" });
+      const next = page.getByRole("button", { name: "Next video" });
+
+      await expect(player(page).getByText("1 of 9")).toBeVisible();
+      await expect(previous).toBeDisabled();
+
+      await next.click();
+      await expect(title(page)).toHaveText(/lost dragon/);
+      await expect.poll(() => asked.at(-1)).toContain("start=80");
+      await expect(next).toBeFocused();
+
+      await page.keyboard.press("Shift+N");
+      await expect(title(page)).toHaveText("One minute, upright");
+      await next.click();
+      await next.click();
+      await expect(player(page).getByRole("alert")).toContainText(
+        "doesn't play outside YouTube"
+      );
+      await expect(
+        player(page)
+          .getByRole("alert")
+          .getByRole("link", { name: "Open on YouTube" })
+      ).toHaveAttribute("href", /AAAAAAAAAAA/);
+
+      await next.click();
+      await expect(player(page).getByRole("alert")).toHaveCount(0);
+      await next.click();
+      await expect(
+        player(page).getByRole("link", { name: "Open on Vimeo" })
+      ).toBeVisible();
+      await previous.click();
+      await expect(title(page)).toHaveText(/a rope and a stranger/);
+    }
+  );
+
+  withVideos("the keys reach the video from around it", async ({ page }) => {
+    await page.goto("/proto/collections/9?scene=videos");
+    await sign(page, FIRST).click();
+    await expect(player(page)).toBeVisible();
+    // Until the player has said that it plays
+    await page.waitForTimeout(1000);
+
+    await page.keyboard.press("Space");
+    await expect(commands(page)).toHaveAttribute("data-asked", / pauseVideo$/);
+    await page.keyboard.press("Space");
+    await expect(commands(page)).toHaveAttribute("data-asked", / playVideo$/);
+    await page.keyboard.press("ArrowRight");
+    await expect(commands(page)).toHaveAttribute("data-asked", / seekTo,17,/);
+  });
+
+  withVideos(
+    "it plays from a link's details, which stay open",
+    async ({ page }) => {
+      await page.goto("/proto/collections/9?scene=videos");
+      // Forced: what can't be dragged is marked as disabled, though a click works
+      await page.getByText(FIRST).first().click({ force: true });
+      const details = page.getByRole("dialog");
+      await sign(page, FIRST).last().click();
+      await expect(player(page).getByText("1 of 9")).toBeVisible();
+      await player(page).getByRole("button", { name: "Next video" }).click();
+      await expect(title(page)).toHaveText(/lost dragon/);
+
+      await page.keyboard.press("Escape");
+      await expect(player(page)).toHaveCount(0);
+      await expect(details).toBeVisible();
+    }
+  );
+
+  withVideos(
+    "it plays from the link's page, a list and a search",
+    async ({ page }) => {
+      await page.goto("/proto/links/51?scene=videos");
+      await sign(page, FIRST).click();
+      await expect(player(page).getByText("1 of 9")).toBeVisible();
+
+      await page.evaluate(() => localStorage.setItem("viewMode", "list"));
+      await page.goto("/proto/collections/9?scene=videos");
+      await sign(page, FIRST).click();
+      await expect(player(page).getByText("1 of 9")).toBeVisible();
+
+      await page.goto("/proto/search?q=rabbit&scene=videos");
+      await sign(page, FIRST).click();
+      await expect(player(page).getByText("2 of 2")).toBeVisible();
+    }
+  );
+
+  withVideos("a part repeats, slower", async ({ page }) => {
+    await page.goto("/proto/collections/9?scene=videos");
+    await sign(page, FIRST).click();
+    const practice = page.getByTestId("video-practice");
+    await practice.getByRole("button", { name: "0.5×" }).click();
+    await expect(commands(page)).toHaveAttribute(
+      "data-asked",
+      / setPlaybackRate,0.5$/
+    );
+
+    await practice.getByRole("textbox", { name: "Starts here" }).fill("0:10");
+    await practice.getByRole("textbox", { name: "Ends here" }).fill("0:20");
+    await page.keyboard.press("Enter");
+    await expect(commands(page)).toHaveAttribute("data-asked", / seekTo,10,/);
+    await expect(
+      practice.getByRole("button", { name: "Repeat" })
+    ).toHaveAttribute("aria-pressed", "true");
+  });
 });

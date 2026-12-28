@@ -103,7 +103,13 @@ export default function ProtoBar() {
           return (
             <a
               key={scene.id}
-              href={atThisSize(`${page}?scene=${scene.id}`)}
+              href={atThisSize(
+                `${
+                  scene.page ??
+                  // A page only the other scene has
+                  (page === proto?.scene.page ? "/dashboard" : page)
+                }?scene=${scene.id}`
+              )}
               title={scene.hint}
               aria-current={current ? "true" : undefined}
               className={cn(ITEM, current && ACTIVE)}

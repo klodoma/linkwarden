@@ -14,6 +14,7 @@ import { ReactQueryDevtools } from "@tanstack/react-query-devtools";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { NextPage } from "next";
 import Analytics from "@/components/Analytics";
+import VideoPlayer from "@/components/VideoPlayer";
 import { authClient } from "@/lib/client/auth";
 import { SessionContext, SessionState } from "@linkwarden/router/session";
 
@@ -126,6 +127,7 @@ function App({ Component, pageProps }: AppPropsWithLayout) {
             )}
           </Toaster>
           {getLayout(<Component {...pageProps} />)}
+          <VideoPlayer />
           {/* </GetData> */}
         </AuthRedirect>
       </SessionProvider>
