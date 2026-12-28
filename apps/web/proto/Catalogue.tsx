@@ -431,6 +431,7 @@ const useLinkStates = () => {
         name: "Pinned (the pin shows on hover)",
         link: link({ id: 4, pinned: true }),
       },
+      { name: "Original removed", link: link({ id: 8, removed: true }) },
       { name: "Selected", link: link({ id: 5 }), selected: true },
       {
         name: "Long name",

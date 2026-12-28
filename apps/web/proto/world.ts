@@ -162,6 +162,8 @@ type LinkSpec = {
   pinned?: boolean;
   // "none": the site gave no picture. "saving": still being preserved.
   preview?: "picture" | "none" | "saving";
+  // The original was taken down
+  removed?: boolean;
 };
 
 export const makeLink = (
@@ -201,6 +203,7 @@ export const makeLink = (
     indexVersion: 1,
     lastPreserved: saving ? null : daysAgo(1),
     refreshing: false,
+    originalRemovedAt: spec.removed ? daysAgo(3) : null,
     createdAt: daysAgo(Math.max(0, 60 - spec.id)),
     updatedAt: daysAgo(1),
     tags,
@@ -333,6 +336,7 @@ export const normalWorld = (): World => {
         description: i % 2 ? "" : `Saved for later: ${name.toLowerCase()}.`,
         pinned: i % 6 === 0,
         preview: i % 4 === 1 ? "none" : "picture",
+        removed: i % 10 === 1 || i % 10 === 2,
       },
       collections[collectionId - 1],
       tagIds.map((id) => tags[id - 1])

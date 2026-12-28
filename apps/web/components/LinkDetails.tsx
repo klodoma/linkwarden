@@ -16,6 +16,7 @@ import { BeatLoader } from "react-spinners";
 import { useUser } from "@linkwarden/router/user";
 import { handleLinkAnchorClick } from "@/lib/client/openLink";
 import { useUpdateLink, useUpdateFile } from "@linkwarden/router/links";
+import OriginalRemoved from "./LinkViews/LinkComponents/OriginalRemoved";
 import LinkIcon from "./LinkViews/LinkComponents/LinkIcon";
 import LinkPlaceholder from "./LinkViews/LinkComponents/LinkPlaceholder";
 import CopyButton from "./CopyButton";
@@ -330,6 +331,20 @@ export default function LinkDetails({
                   </div>
                 </div>
               </div>
+
+              {link.originalRemovedAt && (
+                <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">
+                  <OriginalRemoved link={link} />
+                  <p className="text-xs text-neutral">
+                    {t("original_removed_desc", {
+                      date: new Date(link.originalRemovedAt).toLocaleString(
+                        "en-US",
+                        { year: "numeric", month: "short", day: "numeric" }
+                      ),
+                    })}
+                  </p>
+                </div>
+              )}
             </>
           ) : activeLink.url ? (
             <>

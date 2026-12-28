@@ -19,6 +19,7 @@ import LinkIcon from "./LinkIcon";
 import LinkPlaceholder from "./LinkPlaceholder";
 import toast from "react-hot-toast";
 import LinkTypeBadge from "./LinkTypeBadge";
+import OriginalRemoved from "./OriginalRemoved";
 import useLocalSettingsStore from "@/store/localSettings";
 import clsx from "clsx";
 import LinkPin from "./LinkPin";
@@ -166,6 +167,7 @@ function LinkMasonry({
                 onOpenScriptLink={setScriptWarningUrl}
               />
             )}
+            <OriginalRemoved link={link} />
 
             {show.description && link.description && (
               <p className={clsx("hyphens-auto text-sm w-full")}>

@@ -230,6 +230,8 @@ model Link {
   lastPreserved   DateTime?
   /// Being saved again. Its copies are kept until there are new ones.
   refreshing      Boolean     @default(false)
+  /// When the worker noticed that the original was taken down
+  originalRemovedAt DateTime?
   importDate      DateTime?
   createdAt       DateTime    @default(now())
   updatedAt       DateTime    @default(now()) @updatedAt
