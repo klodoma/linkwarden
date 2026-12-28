@@ -6,6 +6,7 @@ import { removeFiles } from "@linkwarden/filesystem";
 import { ArchivalSettings } from "@linkwarden/types/global";
 import { isArchivalTag } from "@linkwarden/lib/isArchivalTag";
 import remakeBadPreviews from "@/lib/api/remakeBadPreviews";
+import { pageCopyShowsNothing } from "@linkwarden/lib/pageCopies";
 
 export default async function links(req: NextApiRequest, res: NextApiResponse) {
   const user = await verifyUser({ req, res });
@@ -95,6 +96,7 @@ export default async function links(req: NextApiRequest, res: NextApiResponse) {
               archiveAsPDF: true,
               archiveAsReadable: true,
               archiveAsWaybackMachine: true,
+              archiveVideosAndPosts: true,
             },
           },
           tags: true,
@@ -128,6 +130,18 @@ export default async function links(req: NextApiRequest, res: NextApiResponse) {
                 archiveAsPDF: link.createdBy?.archiveAsPDF || false,
                 archiveAsReadable: link.createdBy?.archiveAsReadable || false,
               };
+
+        // As the worker decides it, so links it saves no copies of aren't taken
+        // for broken every time
+        if (
+          archivalTags.length === 0 &&
+          !link.createdBy?.archiveVideosAndPosts &&
+          pageCopyShowsNothing(link.url)
+        ) {
+          shouldArchive.archiveAsScreenshot = false;
+          shouldArchive.archiveAsPDF = false;
+          shouldArchive.archiveAsMonolith = false;
+        }
 
         const needsReprocessing =
           (link.image === "unavailable" && shouldArchive.archiveAsScreenshot) ||

@@ -74,6 +74,7 @@ const makeUser = (collectionOrder: number[], sections: any[]) => ({
   archiveAsReadable: true,
   archiveAsWaybackMachine: false,
   hideCookieBannersAndAds: true,
+  archiveVideosAndPosts: false,
   referredBy: "rather_not_say",
   acceptPromotionalEmails: false,
   shareUsageAnalytics: false,

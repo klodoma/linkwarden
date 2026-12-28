@@ -11,9 +11,13 @@ import {
   removeFiles,
 } from "@linkwarden/filesystem";
 import handleMonolith from "./preservationScheme/handleMonolith";
-import handleReadability from "./preservationScheme/handleReadability";
+import handleReadability, {
+  savePostText,
+} from "./preservationScheme/handleReadability";
 import handleArchivePreview from "./preservationScheme/handleArchivePreview";
-import saveDirectPreview from "./preservationScheme/directPreview";
+import saveDirectPreview, {
+  readXPost,
+} from "./preservationScheme/directPreview";
 import handleScreenshotAndPdf, {
   autoScroll,
 } from "./preservationScheme/handleScreenshotAndPdf";
@@ -36,6 +40,8 @@ import {
   UnsafeUrlError,
 } from "@linkwarden/lib/ssrf";
 import protectPageRequests from "./protectPageRequests";
+import { pageCopyShowsNothing } from "@linkwarden/lib/pageCopies";
+import { getXPostId } from "@linkwarden/lib/xPost";
 
 const BROWSER_TIMEOUT = Number(process.env.BROWSER_TIMEOUT) || 5;
 
@@ -82,7 +88,7 @@ export default async function archiveHandler(
       !link.preview &&
       !isUnsafeUrl &&
       process.env.DISABLE_PRESERVATION !== "true" &&
-      (await saveDirectPreview(link, null));
+      (await saveDirectPreview(link));
 
     if (previewOnly) {
       await finishPreviewOnly(link);
@@ -161,6 +167,19 @@ export default async function archiveHandler(
           aiTag: user.aiTaggingMethod !== AiTaggingMethod.DISABLED,
         };
 
+  // A tag's rules are the user's word on its links. A copy the user sent shows
+  // what they saw, so what's made from it is kept too.
+  if (
+    pageCopyShowsNothing(link.url) &&
+    archivalTags.length === 0 &&
+    !user.archiveVideosAndPosts &&
+    !mayShowUpload
+  ) {
+    archivalSettings.archiveAsScreenshot = false;
+    archivalSettings.archiveAsPDF = false;
+    archivalSettings.archiveAsMonolith = false;
+  }
+
   // The page as it is now, never the saved copy of it, which can be of the same
   // notice the old preview shows
   const makePreviewFromPage = async () => {
@@ -179,9 +198,18 @@ export default async function archiveHandler(
   try {
     await Promise.race([
       (async () => {
-        // Before the page is opened, so it doesn't depend on that working
+        // Before the page is opened, so neither depends on that working
+        const needsText =
+          !previewOnly &&
+          !mayShowUpload &&
+          archivalSettings.archiveAsReadable &&
+          !link.readable;
+        const post =
+          !link.preview || needsText
+            ? await readXPost(link.url, context)
+            : null;
         const previewSaved =
-          !link.preview && (await saveDirectPreview(link, context));
+          !link.preview && (await saveDirectPreview(link, context, post));
 
         if (previewOnly) {
           if (!previewSaved) await makePreviewFromPage();
@@ -197,6 +225,24 @@ export default async function archiveHandler(
         if (archivalSettings.archiveAsWaybackMachine && link.url) {
           sendToWayback(link.url);
         }
+
+        const isPost = getXPostId(link.url) !== null && !mayShowUpload;
+
+        if (isPost && post?.text) {
+          await prisma.link.update({
+            where: { id: link.id },
+            data: { metaDescription: shortenText(post.text, 500) },
+          });
+          if (needsText) await savePostText(post, link);
+        }
+
+        // Without an account a post's page has nothing else to save
+        if (
+          isPost &&
+          !archivalSettings.archiveAsScreenshot &&
+          !archivalSettings.archiveAsPDF
+        )
+          return;
 
         if (linkType === "image" && !link.image) {
           await imageHandler(link, imageExtension);
@@ -256,12 +302,13 @@ export default async function archiveHandler(
             return description?.getAttribute("content") ?? undefined;
           });
 
-          await prisma.link.update({
-            where: { id: link.id },
-            data: {
-              metaDescription: shortenText(metaDescription?.trim(), 500),
-            },
-          });
+          if (!isPost)
+            await prisma.link.update({
+              where: { id: link.id },
+              data: {
+                metaDescription: shortenText(metaDescription?.trim(), 500),
+              },
+            });
 
           await removeAds();
           const content = await page.content();
@@ -274,7 +321,7 @@ export default async function archiveHandler(
             }).catch((err) => console.error(err));
 
           // Readability
-          if (archivalSettings.archiveAsReadable && !link.readable)
+          if (archivalSettings.archiveAsReadable && !link.readable && !isPost)
             await handleReadability(content, link);
 
           const archiveScreenshotOrPdf =

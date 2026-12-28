@@ -188,6 +188,8 @@
   "archive_org_snapshot": "Archive.org Snapshot",
   "hide_cookies_and_ads": "Hide cookies and ads",
   "hide_cookies_and_ads_desc": "Clears cookie banners and hides ads before a page is preserved. Only applies to collections you own.",
+  "archive_videos_and_posts": "Save screenshots and PDFs of YouTube videos and posts on X",
+  "archive_videos_and_posts_desc": "When off, only their title, text and thumbnail are saved. A copy can't play the video, and X shows an empty page without an account. The tag rules above override this.",
   "link_settings": "Link Settings",
   "prevent_duplicate_links": "Prevent duplicate links",
   "clicking_on_links_should": "Clicking on Links should:",

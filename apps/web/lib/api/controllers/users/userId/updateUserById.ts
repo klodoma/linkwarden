@@ -226,6 +226,7 @@ export default async function updateUserById(
       archiveAsReadable: data.archiveAsReadable,
       archiveAsWaybackMachine: data.archiveAsWaybackMachine,
       hideCookieBannersAndAds: data.hideCookieBannersAndAds,
+      archiveVideosAndPosts: data.archiveVideosAndPosts,
       linksRouteTo: data.linksRouteTo,
       preventDuplicateLinks: data.preventDuplicateLinks,
       referredBy:

@@ -83,6 +83,7 @@ export const UpdateUserSchema = () => {
     archiveAsReadable: z.boolean().optional(),
     archiveAsWaybackMachine: z.boolean().optional(),
     hideCookieBannersAndAds: z.boolean().optional(),
+    archiveVideosAndPosts: z.boolean().optional(),
     aiTaggingMethod: z.enum(AiTaggingMethod).optional(),
     aiPredefinedTags: z.array(z.string().max(20).trim()).max(20).optional(),
     aiTagExistingLinks: z.boolean().optional(),
