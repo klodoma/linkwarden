@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { SCENES, sceneById } from "./scenes";
 import { createServer } from "./server";
+import { getEmbeddedVideo } from "@linkwarden/lib/embeddedVideo";
 
 const ask = async (
   server: ReturnType<typeof createServer>,
@@ -42,10 +43,29 @@ it.each(SCENES.map((s) => s.id))(
   }
 );
 
-it("uses only addresses nobody can register", () => {
-  for (const scene of SCENES)
-    for (const link of scene.world().links)
-      if (link.url) expect(new URL(link.url).hostname).toMatch(/\.example$/);
+it("uses only addresses nobody can register, and public videos", () => {
+  const addresses = (id: string) =>
+    sceneById(id)
+      .world()
+      .links.flatMap((link) => link.url ?? []);
+
+  for (const { id } of SCENES) {
+    const real = addresses(id).filter(
+      (url) => !/\.example$/.test(new URL(url).hostname)
+    );
+
+    if (id === "videos" || id === "practice")
+      expect(real.every((url) => getEmbeddedVideo(url))).toBe(true);
+    else expect(real).toEqual([]);
+  }
+});
+
+it("has the videos of the videos scene in one collection, beside a page", () => {
+  const { links } = sceneById("videos").world();
+  const collection = links.filter((l) => l.collection.id === 9);
+
+  expect(collection.length).toBeGreaterThan(5);
+  expect(collection.some((l) => !getEmbeddedVideo(l.url))).toBe(true);
 });
 
 it("says a read without a fixture is not in the prototype", async () => {

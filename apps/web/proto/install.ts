@@ -2,6 +2,7 @@ import toast from "react-hot-toast";
 import { DEFAULT_SCENE, sceneById } from "./scenes";
 import { createServer, NOT_IN_PROTOTYPE } from "./server";
 import { isFramed } from "./sizes";
+import useVideoPlayer from "@/store/videoPlayer";
 
 const SCENE_KEY = "proto.scene";
 const THEME_KEY = "proto.theme";
@@ -46,6 +47,8 @@ const start = () => {
     scene,
     theme === "dark" || theme === "light" ? theme : undefined
   );
+
+  if (scene.practice) useVideoPlayer.setState({ practice: true });
 
   const realFetch = window.fetch.bind(window);
 

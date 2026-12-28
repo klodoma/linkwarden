@@ -32,6 +32,7 @@ import {
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
 import SortableLink from "@/components/LinkViews/SortableLink";
+import { VideoListProvider } from "@/components/VideoPlayer/VideoList";
 import {
   createMasonrySortingStrategy,
   MasonryBox,
@@ -814,7 +815,9 @@ export default function Links({
 
   return (
     <SortableContext items={sortableIds} strategy={sortingStrategy}>
-      {view}
+      <VideoListProvider links={links} query={useData}>
+        {view}
+      </VideoListProvider>
     </SortableContext>
   );
 }
