@@ -5,14 +5,13 @@ import { prisma } from "@linkwarden/prisma";
 import { createFile } from "@linkwarden/filesystem";
 import { Link } from "@linkwarden/prisma/client";
 import { shortenText } from "@linkwarden/lib/shortenText";
+import { XPost } from "@linkwarden/lib/xPost";
 
 const handleReadability = async (
   content: string,
   link: Link,
   keepContent?: boolean
 ) => {
-  const TEXT_CONTENT_LIMIT = Number(process.env.TEXT_CONTENT_LIMIT);
-
   const window = new JSDOM("").window;
   const purify = DOMPurify(window);
   const cleanedUpContent = purify.sanitize(content);
@@ -22,6 +21,40 @@ const handleReadability = async (
   });
 
   const article = new Readability(dom.window.document).parse();
+  if (article && keepContent) article.content = cleanedUpContent;
+
+  await saveReadable(article, link);
+};
+
+/** Saves the text of a post on X, which its page doesn't show. */
+export const savePostText = async (post: XPost, link: Link) => {
+  const author = `${post.name} (@${post.handle})`;
+  const escape = (text: string) =>
+    text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+  await saveReadable(
+    {
+      title: author,
+      byline: author,
+      siteName: "X",
+      excerpt: shortenText(post.text, 500),
+      content: `<p>${escape(author)}</p><p>${escape(post.text).replace(
+        /\n/g,
+        "<br>"
+      )}</p>`,
+      textContent: `${author}\n${post.text}`,
+      length: post.text.length,
+    },
+    link
+  );
+};
+
+const saveReadable = async (
+  article: Partial<NonNullable<ReturnType<Readability["parse"]>>> | null,
+  link: Link
+) => {
+  const TEXT_CONTENT_LIMIT = Number(process.env.TEXT_CONTENT_LIMIT);
+
   const articleText = shortenText(
     article?.textContent
       ?.replace(/ +(?= )/g, "") // strip out multiple spaces
@@ -36,10 +69,6 @@ const handleReadability = async (
         select: { collectionId: true },
       })
     )?.collectionId;
-
-    if (article && keepContent) {
-      article.content = cleanedUpContent;
-    }
 
     const data = JSON.stringify(article);
 

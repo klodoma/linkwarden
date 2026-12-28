@@ -73,6 +73,15 @@ test.describe("Archive settings", () => {
     await expect(save).toBeEnabled();
     await hide.check();
     await expect(save).toBeDisabled();
+
+    const copies = archiveSection(page).getByLabel(
+      "Save screenshots and PDFs of YouTube videos and posts on X"
+    );
+    await expect(copies).not.toBeChecked();
+    await copies.check();
+    await expect(save).toBeEnabled();
+    await copies.uncheck();
+    await expect(save).toBeDisabled();
   });
 
   test("Hide cookies and ads is on for a new account, below the tag rules, and stays as saved", async ({

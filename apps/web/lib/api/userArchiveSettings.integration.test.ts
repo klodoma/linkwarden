@@ -85,6 +85,7 @@ const archiveSettingsOf = (id: number) =>
       archiveAsReadable: true,
       archiveAsWaybackMachine: true,
       hideCookieBannersAndAds: true,
+      archiveVideosAndPosts: true,
     },
   });
 
@@ -203,7 +204,11 @@ describe("archive settings through PUT /api/v1/users/:id", () => {
   });
 
   it.each(
-    ["archiveAsPDF", "hideCookieBannersAndAds"].flatMap((setting) =>
+    [
+      "archiveAsPDF",
+      "hideCookieBannersAndAds",
+      "archiveVideosAndPosts",
+    ].flatMap((setting) =>
       ["false", "yes", 1, null, {}].map((value) => [setting, value] as const)
     )
   )("refuses %s: %j, since it's true or false", async (setting, value) => {
@@ -275,5 +280,27 @@ describe("Hide cookies and ads", () => {
     );
     expect(profile.status).toBe(200);
     expect(profile.body.response).not.toHaveProperty("hideCookieBannersAndAds");
+  });
+});
+
+describe("the setting to save copies of videos and posts", () => {
+  it("is off for a new account, and can be turned on and off again", async () => {
+    const alice = await createUser();
+    const setting = async () =>
+      (await call({ id: alice.user.id, key: alice.key })).body.response
+        .archiveVideosAndPosts;
+
+    expect(await setting()).toBe(false);
+
+    expect((await save(alice, { archiveVideosAndPosts: true })).status).toBe(
+      200
+    );
+    expect(await setting()).toBe(true);
+
+    await save(alice, { archiveAsPDF: false });
+    expect(await setting()).toBe(true);
+
+    await save(alice, { archiveVideosAndPosts: false });
+    expect(await setting()).toBe(false);
   });
 });

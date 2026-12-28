@@ -1,5 +1,5 @@
 import { Link } from "@linkwarden/prisma/client";
-import type { BrowserContext } from "playwright";
+import type { BrowserContext, Page } from "playwright";
 import { generatePreview } from "@linkwarden/lib/generatePreview";
 import { safeFetch } from "@linkwarden/lib/safeFetch";
 import { getYoutubeId } from "@linkwarden/lib/youtubeId";
@@ -45,15 +45,24 @@ async function saveYoutubeThumbnail(id: string, link: LinkToPreview) {
   return false;
 }
 
-// Reads a post through the page X offers for showing posts on other sites. The
-// post's own page shows nothing but a loading screen without an account.
-async function readXPost(
-  id: string,
+/**
+ * Reads the post on X a link is to, through the page X offers for showing posts
+ * on other sites. The post's own page shows nothing but a loading screen
+ * without an account. Null for any other link and for a post X doesn't show;
+ * never throws.
+ */
+export async function readXPost(
+  url: string | null,
   context: BrowserContext
 ): Promise<XPost | null> {
-  const page = await context.newPage();
+  const id = getXPostId(url);
+  if (!id) return null;
+
+  let page: Page | undefined;
 
   try {
+    page = await context.newPage();
+
     const [answer] = await Promise.all([
       page.waitForResponse(
         (response) => {
@@ -73,8 +82,11 @@ async function readXPost(
     ]);
 
     return answer.ok() ? parseXPost(await answer.json()) : null;
+  } catch (error) {
+    console.error("Couldn't read a post on X:", error);
+    return null;
   } finally {
-    await page.close().catch(() => {});
+    await page?.close().catch(() => {});
   }
 }
 
@@ -125,13 +137,10 @@ async function saveXPostCard(
 }
 
 async function saveXPostPreview(
-  id: string,
+  post: XPost,
   link: LinkToPreview,
   context: BrowserContext
 ) {
-  const post = await readXPost(id, context);
-  if (!post) return false;
-
   if (post.picture && (await savePictureFrom(post.picture, link))) return true;
   if (post.text && (await saveXPostCard(post, link, context))) return true;
 
@@ -140,19 +149,19 @@ async function saveXPostPreview(
 
 /**
  * Saves the preview of a link whose site offers its picture without opening
- * the page: a YouTube video or a post on X. Returns whether it saved one, and
- * never throws. Posts need a browser context, videos don't.
+ * the page: a YouTube video, or a post on X once it's read. Returns whether it
+ * saved one, and never throws. Posts need a browser context, videos don't.
  */
 export default async function saveDirectPreview(
   link: LinkToPreview,
-  context: BrowserContext | null
+  context: BrowserContext | null = null,
+  post: XPost | null = null
 ) {
   try {
     const youtubeId = getYoutubeId(link.url);
     if (youtubeId) return await saveYoutubeThumbnail(youtubeId, link);
 
-    const postId = getXPostId(link.url);
-    if (postId && context) return await saveXPostPreview(postId, link, context);
+    if (post && context) return await saveXPostPreview(post, link, context);
   } catch (error) {
     console.error("Couldn't get a preview without the page:", error);
   }

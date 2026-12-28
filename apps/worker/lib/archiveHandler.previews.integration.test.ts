@@ -127,7 +127,12 @@ afterAll(async () => {
   vi.restoreAllMocks();
 });
 
-type Settings = { readable?: boolean; hideCookieBannersAndAds?: boolean };
+type Settings = {
+  readable?: boolean;
+  screenshotAndPdf?: boolean;
+  hideCookieBannersAndAds?: boolean;
+  archiveVideosAndPosts?: boolean;
+};
 
 const createCollection = async (settings: Settings = {}) => {
   const suffix = `${Date.now()}_${Math.random().toString(16).slice(2)}`;
@@ -135,12 +140,13 @@ const createCollection = async (settings: Settings = {}) => {
     data: {
       username: `previews_test_${suffix}`,
       email: `previews_test_${suffix}@example.com`,
-      archiveAsScreenshot: false,
+      archiveAsScreenshot: settings.screenshotAndPdf ?? false,
       archiveAsMonolith: false,
-      archiveAsPDF: false,
+      archiveAsPDF: settings.screenshotAndPdf ?? false,
       archiveAsReadable: settings.readable ?? false,
       archiveAsWaybackMachine: false,
       hideCookieBannersAndAds: settings.hideCookieBannersAndAds ?? false,
+      archiveVideosAndPosts: settings.archiveVideosAndPosts,
     },
   });
   createdUserIds.push(user.id);
@@ -586,5 +592,130 @@ describe("a link whose preview alone is made again", () => {
 
     expect(link.preview).toBe("unavailable");
     await keptAll();
+  });
+});
+
+describe("the copies of a video's or a post's page", () => {
+  const VIDEO = "https://www.youtube.com/watch?v=dQw4w9WgXcQ";
+  const POST = "https://x.com/madeup/status/20";
+  const ALL = { readable: true, screenshotAndPdf: true };
+
+  const textOf = async (link: { readable: string | null }) =>
+    JSON.parse(await fs.readFile(fileOf(link.readable!), "utf-8"));
+
+  beforeEach(async () => {
+    pages["https://www.youtube.com/watch"] = article("of the video");
+    pages[POST] = "<body></body>";
+    pages["https://platform.twitter.com/embed/Tweet.html"] = `<script>
+      fetch("https://cdn.syndication.twimg.com/tweet-result");
+    </script>`;
+    pages["https://cdn.syndication.twimg.com/tweet-result"] = JSON.stringify({
+      __typename: "Tweet",
+      text: "Tomatoes &lt;3\nand beans",
+      user: { name: "Made Up", screen_name: "madeup" },
+    });
+    pictures["https://i.ytimg.com/vi/dQw4w9WgXcQ/hq720.jpg"] = await picture(
+      1280,
+      720
+    );
+  });
+
+  it("aren't saved for a video, but its text and thumbnail are", async () => {
+    const link = await archiveNew(VIDEO, ALL);
+
+    expect(link.error).toBeNull();
+    expect(link).toMatchObject({
+      image: "unavailable",
+      pdf: "unavailable",
+      monolith: "unavailable",
+    });
+    expect(link.textContent).toContain("word299");
+    expect(link.size?.width).toBe(1000);
+  });
+
+  it("aren't saved for a post, but its text and card are, without opening its page", async () => {
+    const link = await archiveNew(POST, ALL);
+
+    expect(link.error).toBeNull();
+    expect(link).toMatchObject({
+      image: "unavailable",
+      pdf: "unavailable",
+      monolith: "unavailable",
+      metaDescription: "Tomatoes <3\nand beans",
+      textContent: "Made Up (@madeup) Tomatoes <3 and beans",
+    });
+    expect((await textOf(link)).content).toBe(
+      "<p>Made Up (@madeup)</p><p>Tomatoes &lt;3<br>and beans</p>"
+    );
+    expect(link.size?.width).toBe(1000);
+    expect(opened).not.toContain(POST);
+  });
+
+  it("leave out the text of a post too when the user saves no text", async () => {
+    const link = await archiveNew(POST, { screenshotAndPdf: true });
+
+    expect(link.readable).toBe("unavailable");
+    expect(link.textContent).toBeNull();
+  });
+
+  it.each([VIDEO, POST])(
+    "are saved for %s once the user turned them on",
+    async (url) => {
+      const link = await archiveNew(url, {
+        ...ALL,
+        archiveVideosAndPosts: true,
+      });
+
+      expect(link.error).toBeNull();
+      expect(link.image).toMatch(/\.jpeg$/);
+      expect(link.pdf).toMatch(/\.pdf$/);
+      expect(link.readable).toMatch(/_readability\.json$/);
+    }
+  );
+
+  it("are saved where a tag's rules ask for them", async () => {
+    const collection = await createCollection(ALL);
+    const id = await createLink(VIDEO, collection);
+    await prisma.link.update({
+      where: { id },
+      data: {
+        tags: {
+          create: {
+            name: "Keep",
+            ownerId: collection.ownerId,
+            archiveAsPDF: true,
+          },
+        },
+      },
+    });
+
+    const link = await archive(id);
+
+    expect(link.pdf).toMatch(/\.pdf$/);
+    expect(link.image).toBe("unavailable");
+  });
+
+  it("stay where they were saved before", async () => {
+    const id = await createLink(VIDEO, await createCollection(ALL), {
+      image: "archives/1/old.jpeg",
+      pdf: "archives/1/old.pdf",
+    });
+
+    const link = await archive(id);
+
+    expect(link).toMatchObject({
+      image: "archives/1/old.jpeg",
+      pdf: "archives/1/old.pdf",
+    });
+    expect(link.textContent).toContain("word299");
+  });
+
+  it("are still saved for a page of the site that is neither", async () => {
+    pages["https://www.youtube.com/@madeup"] = article("of the channel");
+
+    const link = await archiveNew("https://www.youtube.com/@madeup", ALL);
+
+    expect(link.image).toMatch(/\.jpeg$/);
+    expect(link.pdf).toMatch(/\.pdf$/);
   });
 });

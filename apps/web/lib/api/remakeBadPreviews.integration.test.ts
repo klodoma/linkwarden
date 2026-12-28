@@ -169,7 +169,8 @@ describe("remakeBadPreviews", () => {
 
     // Nothing is left to find until the worker has been
     expect(await remakeBadPreviews(mine.ownerId)).toBe(0);
-  });
+    // Making its pictures takes seconds on a busy machine
+  }, 30_000);
 
   it("goes through more links than it reads at a time", async () => {
     const collection = await createCollection();

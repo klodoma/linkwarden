@@ -67,6 +67,9 @@ const Page: NextPageWithLayout = () => {
     useState<boolean>(account.archiveAsWaybackMachine || false);
   const [hideCookieBannersAndAds, setHideCookieBannersAndAds] =
     useState<boolean>(account.hideCookieBannersAndAds ?? true);
+  const [archiveVideosAndPosts, setArchiveVideosAndPosts] = useState<boolean>(
+    account.archiveVideosAndPosts ?? false
+  );
   const [linksRouteTo, setLinksRouteTo] = useState(account.linksRouteTo);
   const [aiTaggingMethod, setAiTaggingMethod] = useState<AiTaggingMethod>(
     account.aiTaggingMethod
@@ -90,6 +93,7 @@ const Page: NextPageWithLayout = () => {
       setArchiveAsReadable(account.archiveAsReadable ?? false);
       setArchiveAsWaybackMachine(account.archiveAsWaybackMachine ?? false);
       setHideCookieBannersAndAds(account.hideCookieBannersAndAds ?? true);
+      setArchiveVideosAndPosts(account.archiveVideosAndPosts ?? false);
       setLinksRouteTo(account.linksRouteTo);
       setPreventDuplicateLinks(account.preventDuplicateLinks ?? false);
       setAiTaggingMethod(account.aiTaggingMethod);
@@ -145,7 +149,8 @@ const Page: NextPageWithLayout = () => {
       archiveAsPDF !== (account.archiveAsPDF ?? false) ||
       archiveAsReadable !== (account.archiveAsReadable ?? false) ||
       archiveAsWaybackMachine !== (account.archiveAsWaybackMachine ?? false) ||
-      hideCookieBannersAndAds !== (account.hideCookieBannersAndAds ?? true));
+      hideCookieBannersAndAds !== (account.hideCookieBannersAndAds ?? true) ||
+      archiveVideosAndPosts !== (account.archiveVideosAndPosts ?? false));
 
   const hasArchiveChanges = hasArchivePreferenceChanges || hasArchiveTagChanges;
 
@@ -200,6 +205,7 @@ const Page: NextPageWithLayout = () => {
             archiveAsReadable,
             archiveAsWaybackMachine,
             hideCookieBannersAndAds,
+            archiveVideosAndPosts,
           })
         );
       }
@@ -581,6 +587,16 @@ const Page: NextPageWithLayout = () => {
             />
             <p className="text-neutral text-sm">
               {t("hide_cookies_and_ads_desc")}
+            </p>
+          </div>
+          <div className="mb-3">
+            <Checkbox
+              label={t("archive_videos_and_posts")}
+              state={archiveVideosAndPosts}
+              onClick={() => setArchiveVideosAndPosts(!archiveVideosAndPosts)}
+            />
+            <p className="text-neutral text-sm">
+              {t("archive_videos_and_posts_desc")}
             </p>
           </div>
           <Button
