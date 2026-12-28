@@ -2,6 +2,7 @@ import { LinkIncludingShortenedCollectionAndTags } from "@linkwarden/types/globa
 import { CollectionIncludingMembersAndLinkCount } from "@linkwarden/types/global";
 import { useEffect, useRef, useState } from "react";
 import LinkCard from "./LinkViews/LinkComponents/LinkCard";
+import { VideoListProvider } from "./VideoPlayer/VideoList";
 import { useCollections } from "@linkwarden/router/collections";
 import { useUser } from "@linkwarden/router/user";
 import { cn } from "@linkwarden/lib/utils";
@@ -61,32 +62,34 @@ export function DashboardLinks({
               <div className="skeleton h-3 w-1/3"></div>
             </div>
           ) : (
-            links?.map((e, i) => {
-              const collection = collections.find(
-                (c) => c.id === e.collection.id
-              ) as CollectionIncludingMembersAndLinkCount;
-              return (
-                <div
-                  key={i}
-                  className="min-w-64 w-64 sm:min-w-72 sm:w-72 md:min-w-80 md:w-80 h-full shrink-0"
-                >
-                  <LinkCard
-                    link={e}
-                    collection={collection}
-                    isPublicRoute={false}
-                    t={t}
-                    user={user}
-                    disableDraggable={false}
-                    isSelected={false}
-                    toggleSelected={() => {}}
-                    imageHeightClass=""
-                    editMode={false}
-                    draggableId={`${e.id}-${type}`}
-                    dashboardType={type}
-                  />
-                </div>
-              );
-            })
+            <VideoListProvider links={links}>
+              {links?.map((e, i) => {
+                const collection = collections.find(
+                  (c) => c.id === e.collection.id
+                ) as CollectionIncludingMembersAndLinkCount;
+                return (
+                  <div
+                    key={i}
+                    className="min-w-64 w-64 sm:min-w-72 sm:w-72 md:min-w-80 md:w-80 h-full shrink-0"
+                  >
+                    <LinkCard
+                      link={e}
+                      collection={collection}
+                      isPublicRoute={false}
+                      t={t}
+                      user={user}
+                      disableDraggable={false}
+                      isSelected={false}
+                      toggleSelected={() => {}}
+                      imageHeightClass=""
+                      editMode={false}
+                      draggableId={`${e.id}-${type}`}
+                      dashboardType={type}
+                    />
+                  </div>
+                );
+              })}
+            </VideoListProvider>
           )}
         </div>
       </div>

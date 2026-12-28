@@ -15,6 +15,8 @@ import {
 } from "@linkwarden/lib/formatStats";
 import { hasXPostPreview } from "@linkwarden/lib/xPost";
 import LinkIcon from "./LinkIcon";
+import { getEmbeddedVideo } from "@linkwarden/lib/embeddedVideo";
+import PlayButton from "@/components/VideoPlayer/PlayButton";
 import LinkPlaceholder from "./LinkPlaceholder";
 import toast from "react-hot-toast";
 import LinkTypeBadge from "./LinkTypeBadge";
@@ -74,6 +76,9 @@ function LinkCard({
   const ref = useRef<HTMLDivElement>(null);
 
   const [linkModal, setLinkModal] = useState(false);
+
+  // The play sign takes the place of the site's icon, not of one picked by hand
+  const signOnly = !link.icon && getEmbeddedVideo(link.url) !== null;
 
   const [scriptWarningUrl, setScriptWarningUrl] = useState<string | null>(null);
 
@@ -140,7 +145,16 @@ function LinkCard({
                     className="aspect-video w-full bg-opacity-80 skeleton rounded-none"
                   ></div>
                 )}
-                {show.icon && !hasXPostPreview(link) && (
+                <PlayButton
+                  link={link}
+                  inert={editMode}
+                  className={
+                    signOnly || !show.icon
+                      ? "absolute inset-0 m-auto"
+                      : "absolute left-2 bottom-2 w-11 h-11"
+                  }
+                />
+                {show.icon && !signOnly && !hasXPostPreview(link) && (
                   <div className="absolute top-0 left-0 right-0 bottom-0 rounded-t-xl flex items-center justify-center rounded-md">
                     <LinkIcon link={link} />
                   </div>

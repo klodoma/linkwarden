@@ -2,9 +2,10 @@
 
 Linkwarden's real interface on made-up bookmarks, to look at a change before it
 is built. It has no sign-in, keeps nothing, and cannot reach real data.
+Only a click on a play sign asks another site for something: that site's player.
 
 - `/proto` opens the app. The bar on top switches between scenes (normal, empty,
-  loading, error, long names) and between light and dark.
+  loading, error, long names, videos) and between light and dark.
 - `/proto/<page>?scene=<id>` opens one page in one scene, such as
   `/proto/links/pinned?scene=long`. Add `&theme=dark` for the dark theme.
 - `/proto/components` shows the parts of the interface in their states, in both
@@ -45,6 +46,7 @@ Any other build answers 404 to `/proto/components` and has none of the rest.
 | `install.ts`                                                           | Replaces the browser's `fetch` before the app starts. No request reaches an API route or another site                                                                                             |
 | `server.ts`                                                            | Answers what the app reads and writes, from a copy of the scene kept in the page                                                                                                                  |
 | `scenes.ts`, `world.ts`                                                | The scenes and their made-up data. Every address is under `.example`                                                                                                                              |
+| `videos.ts`                                                            | The scene with videos, the only one with real addresses: well-known public ones, under made-up titles                                                                                             |
 | `Shell.tsx`, `ProtoBar.tsx`                                            | The bar, around the app                                                                                                                                                                           |
 | `sizes.ts`                                                             | The size switch, `<proto-sizes>`. A device's page is the same address in a frame of that size, with `?frame=1` and without the bar                                                                |
 | `Catalogue.tsx`, `dialogs.tsx`                                         | `/proto/components`                                                                                                                                                                               |
@@ -55,7 +57,8 @@ Any other build answers 404 to `/proto/components` and has none of the rest.
   `dialogs.tsx`, or add one.
 - A changed or new API read: update its answer in `server.ts`. Until it has one,
   the app shows "Not in the prototype" with the address it asked.
-- Made-up data only. This repository is public.
+- Made-up data only, but for the public videos in `videos.ts`. This repository is
+  public.
 - `sizes.ts` is a copy of a file other projects use too. Take a newer one whole;
   do not edit or format it here.
 

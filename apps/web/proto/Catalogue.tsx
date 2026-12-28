@@ -28,6 +28,10 @@ import LinkCard from "@/components/LinkViews/LinkComponents/LinkCard";
 import LinkList from "@/components/LinkViews/LinkComponents/LinkList";
 import LinkMasonry from "@/components/LinkViews/LinkComponents/LinkMasonry";
 import TextInput from "@/components/TextInput";
+import PlayButton from "@/components/VideoPlayer/PlayButton";
+import Practice, { Part, WHOLE } from "@/components/VideoPlayer/Practice";
+import VideoPlayerView from "@/components/VideoPlayer/VideoPlayerView";
+import { getEmbeddedVideo } from "@linkwarden/lib/embeddedVideo";
 import Checkbox from "@/components/Checkbox";
 import CollectionSelection from "@/components/InputSelect/CollectionSelection";
 import TagSelection from "@/components/InputSelect/TagSelection";
@@ -63,6 +67,7 @@ const SECTIONS = [
   ["collection-cards", "Collection cards", CollectionCards],
   ["link-cards", "Link cards", LinkCards],
   ["link-lists", "Link lists", LinkLists],
+  ["video-player", "Video player", VideoPlayers],
   ["buttons", "Buttons", Buttons],
   ["forms", "Forms", Forms],
   ["dialogs", "Dialogs", Dialogs],
@@ -332,6 +337,8 @@ function Menus() {
 }
 
 const VIDEO = "https://www.youtube.com/watch?v=example";
+// Public, and only an address here: the catalogue plays nothing
+const PUBLIC_VIDEO = "https://www.youtube.com/watch?v=jNQXAC9IVRw";
 const LONG_COLLECTION =
   "Research notes for the community garden's autumn planting schedule";
 
@@ -426,6 +433,22 @@ const useLinkStates = () => {
         }),
       },
 
+      {
+        name: "Video, with a play sign",
+        link: link({ id: 8, name: "The first video", url: PUBLIC_VIDEO }),
+      },
+      {
+        name: "Video without a picture",
+        link: link({ id: 9, url: PUBLIC_VIDEO, preview: "none" }),
+      },
+      {
+        name: "Video, with an icon picked by hand",
+        link: {
+          ...link({ id: 10, url: PUBLIC_VIDEO }),
+          icon: "Star",
+          color: "#eab308",
+        },
+      },
       { name: "Being saved", link: link({ id: 3, preview: "saving" }) },
       {
         name: "Pinned (the pin shows on hover)",
@@ -527,6 +550,129 @@ function LinkLists() {
         <LoadFailed onRetry={() => {}} />
       </State>
     </Both>
+  );
+}
+
+// Where the site's player goes. The catalogue asks no other site for anything.
+const PLAYER = (
+  <div className="w-full h-full flex items-center justify-center text-white/70">
+    The site&apos;s own player
+  </div>
+);
+
+type PlayerState = Partial<Parameters<typeof VideoPlayerView>[0]> & {
+  name: string;
+  url?: string;
+  title?: string;
+  small?: boolean;
+};
+
+const PLAYER_STATES: PlayerState[] = [
+  { name: "Playing, in the middle of a list", position: 2, count: 9 },
+  { name: "The only video", position: 0, count: 1, onNext: undefined },
+  {
+    name: "The first of a list that goes on",
+    position: 0,
+    count: 50,
+    more: true,
+    onPrevious: undefined,
+  },
+  { name: "A video of Vimeo", url: "https://vimeo.com/1084537" },
+  {
+    name: "Its maker allows it only on YouTube",
+    position: 2,
+    count: 9,
+    error: 150,
+  },
+  { name: "Private or removed", position: 2, count: 9, error: 100 },
+  { name: "Any other error", position: 2, count: 9, error: 5 },
+  { name: "No answer for ten seconds", position: 2, count: 9, silent: true },
+  {
+    name: "Long title, on a phone",
+    position: 2,
+    count: 9,
+    small: true,
+    title:
+      "An unusually long headline that keeps going well past the point where any card or list row has room for it",
+  },
+  {
+    name: "Error on a phone",
+    position: 2,
+    count: 9,
+    small: true,
+    error: 150,
+  },
+  {
+    name: "A short",
+    position: 2,
+    count: 9,
+    small: true,
+    url: "https://www.youtube.com/shorts/jNQXAC9IVRw",
+  },
+];
+
+function VideoPlayers() {
+  const { data: collections = [] } = useCollections();
+  const { links } = useLinks();
+  if (!collections.length || !links.length) return null;
+
+  const player = ({ name, url, title, small, ...state }: PlayerState) => {
+    const link = {
+      ...links[0],
+      name: title ?? "The first video",
+      url: url ?? PUBLIC_VIDEO,
+      description: "A note about this video.\nIt can have more than one line.",
+    };
+    return (
+      <State key={name} name={name} className={small ? "w-96" : "w-[32rem]"}>
+        <VideoPlayerView
+          link={link}
+          video={getEmbeddedVideo(link.url)!}
+          onClose={() => {}}
+          onPrevious={() => {}}
+          onNext={() => {}}
+          {...state}
+        >
+          {PLAYER}
+        </VideoPlayerView>
+      </State>
+    );
+  };
+
+  return (
+    <Both>
+      <State name="Play sign: normal, while selecting links">
+        <div className="flex gap-3">
+          <PlayButton link={{ ...links[0], url: PUBLIC_VIDEO }} />
+          <PlayButton link={{ ...links[0], url: PUBLIC_VIDEO }} inert />
+        </div>
+      </State>
+      {PLAYER_STATES.map(player)}
+      <State
+        name="Under a YouTube video: slower, and one part again"
+        className="w-full"
+      >
+        <PracticeState part={WHOLE} />
+        <PracticeState part={{ from: 72, to: 85, on: true }} />
+      </State>
+    </Both>
+  );
+}
+
+function PracticeState({ part: first }: { part: Part }) {
+  const [part, setPart] = useState(first);
+  const [speed, setSpeed] = useState(first.on ? 0.75 : 1);
+
+  return (
+    <div className="mb-3">
+      <Practice
+        time={75}
+        speed={speed}
+        part={part}
+        onSpeed={setSpeed}
+        onPart={setPart}
+      />
+    </div>
   );
 }
 

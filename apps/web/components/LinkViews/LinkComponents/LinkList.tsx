@@ -8,6 +8,8 @@ import LinkActions from "@/components/LinkViews/LinkComponents/LinkActions";
 import LinkDate from "@/components/LinkViews/LinkComponents/LinkDate";
 import LinkCollection from "@/components/LinkViews/LinkComponents/LinkCollection";
 import LinkIcon from "@/components/LinkViews/LinkComponents/LinkIcon";
+import { getEmbeddedVideo } from "@linkwarden/lib/embeddedVideo";
+import PlayButton from "@/components/VideoPlayer/PlayButton";
 import { cn, isPWA } from "@/lib/utils";
 import toast from "react-hot-toast";
 import LinkTypeBadge from "./LinkTypeBadge";
@@ -60,6 +62,9 @@ function LinkList({
 
   const [linkModal, setLinkModal] = useState(false);
 
+  // The play sign takes the place of the site's icon, not of one picked by hand
+  const signOnly = !link.icon && getEmbeddedVideo(link.url) !== null;
+
   const [scriptWarningUrl, setScriptWarningUrl] = useState<string | null>(null);
 
   return (
@@ -98,13 +103,18 @@ function LinkList({
           {...attributes}
           {...listeners}
         >
-          {show.icon && (
+          {show.icon && !signOnly && (
             <div className="shrink-0">
               <LinkIcon link={link} hideBackground />
             </div>
           )}
+          <PlayButton
+            link={link}
+            inert={editMode}
+            className="w-10 h-10 mx-1 shadow-none [&>i]:text-2xl"
+          />
 
-          <div className="w-[calc(100%-56px)] ml-2">
+          <div className="flex-1 min-w-0 ml-2">
             {show.name && (
               <div className="flex gap-1 mr-20">
                 <p className="truncate text-primary">

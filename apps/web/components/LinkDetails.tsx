@@ -41,6 +41,9 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { Separator } from "./ui/separator";
+import { getEmbeddedVideo } from "@linkwarden/lib/embeddedVideo";
+import PlayButton from "./VideoPlayer/PlayButton";
+import { CollectionVideos } from "./VideoPlayer/VideoList";
 
 type Props = {
   className?: string;
@@ -144,10 +147,23 @@ export default function LinkDetails({
 
   const [iconPopover, setIconPopover] = useState(false);
 
+  // Over the banner, but not inside it: the banner is drawn half see-through
+  const playButton = (
+    <PlayButton
+      link={link}
+      className={clsx(
+        "absolute inset-x-0 mx-auto",
+        // A drawer has its buttons at the top of the banner
+        standalone ? "top-12" : "top-[4.5rem] sm:top-16"
+      )}
+    />
+  );
+
   return (
     <div className={clsx(className)} data-vaul-no-drag>
       <div
         className={clsx(
+          "relative",
           standalone && "sm:border sm:border-neutral-content sm:rounded-xl p-5"
         )}
       >
@@ -227,6 +243,15 @@ export default function LinkDetails({
               </div>
             )}
         </div>
+
+        {/* Opened from a list, its videos are known. Alone, they are the collection's. */}
+        {standalone && !isPublicRoute && getEmbeddedVideo(link.url) ? (
+          <CollectionVideos collectionId={link.collection.id as number}>
+            {playButton}
+          </CollectionVideos>
+        ) : (
+          playButton
+        )}
 
         {!standalone &&
         (permissions === true || permissions?.canUpdate) &&
