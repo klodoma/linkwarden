@@ -269,15 +269,18 @@ test.describe("Link cards without a preview", () => {
     await expect(listIcon(page, "customIcon").locator("i")).toHaveCount(0);
   });
 
-  test("The masonry view leaves the banner out when there's no preview", async ({
+  test("The masonry view shows the same banner as the cards, but none while a preview is still coming", async ({
     page,
   }) => {
     await open(page, collectionId, "masonry");
 
-    for (const name of ["site", "pdf", "customIcon"] as Name[]) {
-      await expect(card(page, name)).toBeVisible();
-      await expect(banner(page, name)).toHaveCount(0);
-    }
+    await expectSiteBanner(placeholder(page, "site"), "site");
+    await expect(bannerIcon(page, "site")).toHaveText("L");
+    for (const name of ["pdf", "customIcon"] as Name[])
+      await expect(banner(page, name)).toBeVisible();
+
+    await expect(card(page, "pending")).toBeVisible();
+    await expect(banner(page, "pending")).toHaveCount(0);
   });
 
   test("A card without a preview shows its site's first letter on the site's color", async ({
