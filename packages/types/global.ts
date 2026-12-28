@@ -19,12 +19,14 @@ export interface LinkIncludingShortenedCollectionAndTags
     | "collectionId"
     | "updatedAt"
     | "lastPreserved"
+    | "originalRemovedAt"
     | "importDate"
   > {
   id?: number;
   createdAt?: string;
   importDate?: string;
   lastPreserved?: string | Date | null;
+  originalRemovedAt?: string | Date | null;
   collectionId?: number;
   tags: Tag[];
   pinnedBy?: {

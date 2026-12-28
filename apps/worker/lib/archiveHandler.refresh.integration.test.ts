@@ -236,34 +236,39 @@ describe.sequential("saving a link again", () => {
     TIMEOUT
   );
 
-  it.for<[string, Answer]>([
-    ["is gone (404)", html("<h1>Not found</h1>", 404)],
-    ["is removed (410)", html("<h1>Removed</h1>", 410)],
-    ["asks to slow down (429)", html("<h1>Too many requests</h1>", 429)],
-    ["is down (503)", html("<h1>Try again later</h1>", 503)],
-    ["drops the connection", (req) => req.socket.destroy()],
-    ["doesn't answer in time", () => {}],
-    ["leads to a login", redirect("/login")],
-    ["leads to the homepage", redirect("/")],
+  it.for<[string, Answer, boolean]>([
+    ["is gone (404)", html("<h1>Not found</h1>", 404), true],
+    ["is removed (410)", html("<h1>Removed</h1>", 410), true],
+    ["asks to slow down (429)", html("<h1>Too many requests</h1>", 429), false],
+    ["is forbidden (403)", html("<h1>Access denied</h1>", 403), false],
+    ["is down (503)", html("<h1>Not found: try again</h1>", 503), false],
+    ["drops the connection", (req) => req.socket.destroy(), false],
+    ["doesn't answer in time", () => {}, false],
+    ["leads to a login", redirect("/login"), false],
+    ["leads to the homepage", redirect("/"), false],
     [
       "shows a captcha",
       html(`<form id="challenge-form">Are you a person?</form>`),
+      false,
     ],
     [
       "shows a login",
       html(`<form>Log in <input type="password" style="width: 200px"></form>`),
+      false,
     ],
     [
       "shows a cookie notice",
       html(`<p>We use cookies.</p><button>Accept</button>`),
+      false,
     ],
   ])(
-    "keeps every copy when the page %s",
+    "keeps every copy when the page %s, and marks it only if removed",
     { timeout: TIMEOUT },
-    async ([, answer], ctx) => {
+    async ([, answer, isRemoved], ctx) => {
       if (!browser) return ctx.skip();
       const { pagePath, link } = await save(article("Before"));
       const before = await copiesOf(link);
+      expect(link.originalRemovedAt).toBeNull();
 
       answers[pagePath] = answer;
       const saved = await refresh(link.id);
@@ -272,7 +277,45 @@ describe.sequential("saving a link again", () => {
       expect(saved.textContent).toBe(link.textContent);
       expect(saved.refreshing).toBe(false);
       expect(saved.lastPreserved).not.toBeNull();
+      expect(saved.originalRemovedAt !== null).toBe(isRemoved);
     }
+  );
+
+  it(
+    "keeps the mark, and since when, until the page is back",
+    async (ctx) => {
+      if (!browser) return ctx.skip();
+      const { pagePath, link } = await save(html("<h1>Not found</h1>", 404));
+      expect(link.originalRemovedAt).not.toBeNull();
+
+      const stillGone = await refresh(link.id);
+      expect(stillGone.originalRemovedAt).toEqual(link.originalRemovedAt);
+
+      answers[pagePath] = html("<h1>Try again later</h1>", 503);
+      const down = await refresh(link.id);
+      expect(down.originalRemovedAt).toEqual(link.originalRemovedAt);
+
+      answers[pagePath] = article("Back");
+      const back = await refresh(link.id);
+      expect(back.originalRemovedAt).toBeNull();
+      expect(back.textContent).toContain("Back");
+    },
+    TIMEOUT
+  );
+
+  // As sites that scripts fill in do, where the server knows no such file
+  it(
+    "doesn't mark a page that is sent as not found but shows its content",
+    async (ctx) => {
+      if (!browser) return ctx.skip();
+      const { link } = await save((_req, res) => {
+        res.writeHead(404, { "content-type": "text/html" });
+        res.end(`<h1>Story</h1><p>${"Some words. ".repeat(100)}</p>`);
+      });
+
+      expect(link.originalRemovedAt).toBeNull();
+    },
+    TIMEOUT
   );
 
   it(
@@ -315,6 +358,13 @@ describe.sequential("saving a link again", () => {
 
       expect(await copiesOf(saved)).toEqual(await copiesOf(link));
       expect(saved.type).toBe("image");
+      expect(saved.originalRemovedAt).toBeNull();
+
+      answers[pagePath] = html("Not found", 404);
+      const gone = await refresh(link.id);
+
+      expect(await copiesOf(gone)).toEqual(await copiesOf(link));
+      expect(gone.originalRemovedAt).not.toBeNull();
     },
     TIMEOUT
   );

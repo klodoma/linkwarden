@@ -614,6 +614,8 @@
   "login_error_signup_disabled": "New accounts can't be created with this sign-in method.",
   "login_error_account_not_linked": "An account with this email already exists. Sign in the way you usually do.",
   "login_error": "Couldn't sign in. Please try again.",
+  "original_removed": "Original removed",
+  "original_removed_desc": "Noticed on {{date}}. Refreshing this link keeps its saved copies.",
   "load_failed": "Couldn't Load This",
   "load_failed_desc": "The server didn't answer. This doesn't mean that anything was deleted.",
   "load_failed_short": "Couldn't load.",

@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { getXPostId, hasXPostPreview, isXUrl, parseXPost } from "./xPost";
+import {
+  getXPostId,
+  hasXPostPreview,
+  isRemovedXPost,
+  isXUrl,
+  parseXPost,
+} from "./xPost";
 
 describe("getXPostId", () => {
   it.each([
@@ -54,6 +60,38 @@ describe("hasXPostPreview", () => {
     ["another site", { url: "https://example.com/someone/status/20" }],
   ])("isn't so for %s", (_, more) => {
     expect(hasXPostPreview({ ...link, ...more })).toBe(false);
+  });
+});
+
+describe("isRemovedXPost", () => {
+  const tombstone = (text: string) => ({
+    __typename: "TweetTombstone",
+    tombstone: { text: { text: `${text} Learn more` } },
+  });
+
+  it.each([
+    "This post was deleted by the post author.",
+    "This Tweet was deleted by the Tweet author.",
+    "This Post is from a suspended account.",
+    "This Post is from an account that no longer exists.",
+    "You’re unable to view this Post because this account owner limits who can view their Posts.",
+    "This Post violated the X Rules.",
+  ])("is so where X says: %s", (text) => {
+    expect(isRemovedXPost(tombstone(text))).toBe(true);
+  });
+
+  it.each([
+    tombstone(
+      "Age-restricted adult content. To view this media, you’ll need to log in to X."
+    ),
+    tombstone("This Post is unavailable."),
+    tombstone("Something X never said before."),
+    { __typename: "TweetTombstone" },
+    { __typename: "Tweet", text: "It was deleted by the post author." },
+    {},
+    null,
+  ])("isn't so for %j", (answer) => {
+    expect(isRemovedXPost(answer)).toBe(false);
   });
 });
 

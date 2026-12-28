@@ -22,6 +22,11 @@ import handleScreenshotAndPdf, {
   autoScroll,
 } from "./preservationScheme/handleScreenshotAndPdf";
 import keepDisplayedImages from "./preservationScheme/keepDisplayedImages";
+import {
+  findPageOriginal,
+  findYoutubeOriginal,
+  markOriginal,
+} from "./preservationScheme/findOriginal";
 import findWall, { leadsToHomePage } from "./preservationScheme/findWall";
 import clearCookieBanners from "./preservationScheme/clearCookieBanners";
 import {
@@ -42,8 +47,12 @@ import {
 } from "@linkwarden/lib/ssrf";
 import protectPageRequests from "./protectPageRequests";
 import { pageCopyShowsNothing } from "@linkwarden/lib/pageCopies";
-import { getXPostId } from "@linkwarden/lib/xPost";
-import { formatAvailable } from "@linkwarden/lib/formatStats";
+import { getXPostId, isXUrl } from "@linkwarden/lib/xPost";
+import { getYoutubeId } from "@linkwarden/lib/youtubeId";
+import {
+  atLeastOneFormatAvailable,
+  formatAvailable,
+} from "@linkwarden/lib/formatStats";
 
 const BROWSER_TIMEOUT = Number(process.env.BROWSER_TIMEOUT) || 5;
 
@@ -111,12 +120,15 @@ export default async function archiveHandler(
     !browser ||
     (!link.url?.startsWith("http://") && !link.url?.startsWith("https://"))
   ) {
-    // A video's thumbnail takes no browser, only leave to fetch things
+    // A video takes no browser, only leave to fetch things
+    const mayFetch =
+      !isUnsafeUrl && process.env.DISABLE_PRESERVATION !== "true";
+    const youtubeId = getYoutubeId(link.url);
+    if (mayFetch && youtubeId)
+      await markOriginal(link.id, await findYoutubeOriginal(youtubeId));
+
     const previewSaved =
-      !link.preview &&
-      !isUnsafeUrl &&
-      process.env.DISABLE_PRESERVATION !== "true" &&
-      (await saveDirectPreview(link));
+      !link.preview && mayFetch && (await saveDirectPreview(link));
 
     if (previewOnly) {
       await finishPreviewOnly(link);
@@ -233,10 +245,16 @@ export default async function archiveHandler(
           !mayShowUpload &&
           archivalSettings.archiveAsReadable &&
           !link.readable;
-        const post =
-          !link.preview || needsText
+        const { post, original: postOriginal } =
+          !link.preview || needsText || savedLink.refreshing
             ? await readXPost(link.url, context)
-            : null;
+            : { post: null, original: "unknown" as const };
+        const youtubeId = getYoutubeId(link.url);
+        const original = youtubeId
+          ? await findYoutubeOriginal(youtubeId)
+          : postOriginal;
+        await markOriginal(link.id, original);
+
         const previewSaved =
           !link.preview && (await saveDirectPreview(link, context, post));
 
@@ -244,6 +262,21 @@ export default async function archiveHandler(
           if (!previewSaved) await makePreviewFromPage();
           return;
         }
+
+        // The site's page would only say that it's gone. A copy the user sent
+        // still shows it.
+        if (original === "removed" && !mayShowUpload) return;
+
+        // YouTube and X send such a page like any other, so where it can't be
+        // told, the copies there are stay
+        if (
+          original === "unknown" &&
+          (youtubeId || getXPostId(link.url)) &&
+          savedLink.refreshing &&
+          !mayShowUpload &&
+          atLeastOneFormatAvailable(savedLink)
+        )
+          return;
 
         const { linkType, imageExtension } = await determineLinkType(link);
 
@@ -324,6 +357,16 @@ export default async function archiveHandler(
           const standIn = showingUpload
             ? null
             : await findStandIn(page, link.url, response);
+
+          // What YouTube and X answer for their pages says nothing of what's on
+          // them, and was asked for above
+          if (
+            !showingUpload &&
+            !youtubeId &&
+            !isXUrl(link.url) &&
+            (isError(response) || standIn === null)
+          )
+            await markOriginal(link.id, await findPageOriginal(page, response));
 
           // An error page, a captcha or a login the site led to isn't the page
           // the link is to, so no copy of it is kept

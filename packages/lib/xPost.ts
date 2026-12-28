@@ -57,6 +57,18 @@ const pictureUrl = (value: unknown) =>
 const asText = (value: unknown) => (typeof value === "string" ? value : "");
 
 /**
+ * Whether X's embed says that a post was removed: it was deleted, or its account
+ * was suspended, closed or made private. X shows a note in place of others too,
+ * as of one only adults may see, so a note it isn't known to use for these says
+ * nothing.
+ */
+export const isRemovedXPost = (answer: any) =>
+  answer?.__typename === "TweetTombstone" &&
+  /deleted by the (post|tweet) author|from a suspended account|account (that|which) no longer exists|limits who can view|violated the (x|twitter) rules/i.test(
+    asText(answer.tombstone?.text?.text)
+  );
+
+/**
  * Reads the answer X's embed gets for a post. Null for one it doesn't show: a
  * deleted post, or one of a private or suspended account.
  */

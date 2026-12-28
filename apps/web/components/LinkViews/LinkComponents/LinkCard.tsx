@@ -20,6 +20,7 @@ import PlayButton from "@/components/VideoPlayer/PlayButton";
 import LinkPlaceholder from "./LinkPlaceholder";
 import toast from "react-hot-toast";
 import LinkTypeBadge from "./LinkTypeBadge";
+import OriginalRemoved from "./OriginalRemoved";
 import useLocalSettingsStore from "@/store/localSettings";
 import LinkPin from "./LinkPin";
 import LinkFormats from "./LinkFormats";
@@ -184,6 +185,7 @@ function LinkCard({
                   onOpenScriptLink={setScriptWarningUrl}
                 />
               )}
+              <OriginalRemoved link={link} />
             </div>
 
             {(show.collection || show.date) && (

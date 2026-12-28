@@ -13,6 +13,7 @@ import PlayButton from "@/components/VideoPlayer/PlayButton";
 import { cn, isPWA } from "@/lib/utils";
 import toast from "react-hot-toast";
 import LinkTypeBadge from "./LinkTypeBadge";
+import OriginalRemoved from "./OriginalRemoved";
 import useLocalSettingsStore from "@/store/localSettings";
 import LinkPin from "./LinkPin";
 import { atLeastOneFormatAvailable } from "@linkwarden/lib/formatStats";
@@ -137,6 +138,7 @@ function LinkList({
                     onOpenScriptLink={setScriptWarningUrl}
                   />
                 )}
+                <OriginalRemoved link={link} />
                 {show.collection && collection && (
                   <LinkCollection
                     link={link}
