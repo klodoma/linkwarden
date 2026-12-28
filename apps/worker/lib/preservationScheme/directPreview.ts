@@ -3,12 +3,19 @@ import type { BrowserContext, Page } from "playwright";
 import { generatePreview } from "@linkwarden/lib/generatePreview";
 import { safeFetch } from "@linkwarden/lib/safeFetch";
 import { getYoutubeId } from "@linkwarden/lib/youtubeId";
-import { getXPostId, parseXPost, XPost } from "@linkwarden/lib/xPost";
+import {
+  getXPostId,
+  isRemovedXPost,
+  parseXPost,
+  XPost,
+} from "@linkwarden/lib/xPost";
 import { xPostCard } from "@linkwarden/lib/xPostCard";
 import {
   isNearlyOneColour,
   SCREENSHOT_SIZE,
 } from "@linkwarden/lib/pictureChecks";
+
+import type { Original } from "./findOriginal";
 
 const PICTURE_TIMEOUT_MS = 15_000;
 const EMBED_TIMEOUT_MS = 20_000;
@@ -48,15 +55,15 @@ async function saveYoutubeThumbnail(id: string, link: LinkToPreview) {
 /**
  * Reads the post on X a link is to, through the page X offers for showing posts
  * on other sites. The post's own page shows nothing but a loading screen
- * without an account. Null for any other link and for a post X doesn't show;
- * never throws.
+ * without an account. No post for any other link and for one X doesn't show,
+ * along with whether X says it was removed; never throws.
  */
 export async function readXPost(
   url: string | null,
   context: BrowserContext
-): Promise<XPost | null> {
+): Promise<{ post: XPost | null; original: Original }> {
   const id = getXPostId(url);
-  if (!id) return null;
+  if (!id) return { post: null, original: "unknown" };
 
   let page: Page | undefined;
 
@@ -81,10 +88,17 @@ export async function readXPost(
       ),
     ]);
 
-    return answer.ok() ? parseXPost(await answer.json()) : null;
+    if (!answer.ok()) return { post: null, original: "unknown" };
+
+    const body = await answer.json();
+    const post = parseXPost(body);
+    return {
+      post,
+      original: post ? "there" : isRemovedXPost(body) ? "removed" : "unknown",
+    };
   } catch (error) {
     console.error("Couldn't read a post on X:", error);
-    return null;
+    return { post: null, original: "unknown" };
   } finally {
     await page?.close().catch(() => {});
   }

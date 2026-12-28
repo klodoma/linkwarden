@@ -719,3 +719,128 @@ describe("the copies of a video's or a post's page", () => {
     expect(link.pdf).toMatch(/\.pdf$/);
   });
 });
+
+describe("the mark of a removed original", () => {
+  const EMBED = "https://platform.twitter.com/embed/Tweet.html";
+  const ANSWER = "https://cdn.syndication.twimg.com/tweet-result";
+  const VIDEO = "https://www.youtube.com/watch?v=dQw4w9WgXcQ";
+  const POST = "https://x.com/madeup/status/20";
+  const saved = {
+    image: "archives/1/1.jpeg",
+    pdf: "archives/1/1.pdf",
+    monolith: "archives/1/1.html",
+    readable: "archives/1/1_readability.json",
+    preview: "archives/preview/1/1.jpeg",
+  };
+
+  // What the thumbnails and the embedding of every video answer
+  const showVideo = (thumbnail: number, embed: number) =>
+    vi.mocked(safeFetch).mockImplementation(async (url) => {
+      const status = url.startsWith("https://i.ytimg.com/") ? thumbnail : embed;
+      return {
+        ok: status === 200,
+        status,
+        buffer: async () => picture(480, 360),
+      } as Awaited<ReturnType<typeof safeFetch>>;
+    });
+
+  const showPost = (answer: Answer) => {
+    pages[EMBED] = `<script>fetch("${ANSWER}?id=20")</script>`;
+    pages[ANSWER] = answer;
+  };
+  const note = (text: string) =>
+    JSON.stringify({
+      __typename: "TweetTombstone",
+      tombstone: { text: { text } },
+    });
+
+  // Everything is saved, so a removed original has copies to lose
+  const refresh = async (url: string, on: Browser | null = browser) => {
+    const id = await createLink(
+      url,
+      await createCollection({
+        readable: true,
+        screenshotAndPdf: true,
+        archiveVideosAndPosts: true,
+      }),
+      saved
+    );
+    await prisma.link.update({ where: { id }, data: { refreshing: true } });
+    const link = await prisma.link.findUniqueOrThrow({
+      where: { id },
+      include: { tags: true, collection: { include: { owner: true } } },
+    });
+    await archiveHandler(link, on).catch(() => {});
+    return prisma.link.findUniqueOrThrow({ where: { id } });
+  };
+
+  it.each([403, 404])(
+    "is given to a video without a thumbnail whose embedding answers %i, and its copies stay",
+    async (status) => {
+      showVideo(404, status);
+      pages["https://www.youtube.com/watch"] = article("Video unavailable");
+
+      const link = await refresh(VIDEO);
+
+      expect(link.originalRemovedAt).not.toBeNull();
+      expect(link).toMatchObject(saved);
+      expect(opened).toEqual([]);
+    }
+  );
+
+  it.each([
+    ["embedding is turned off", 200, 403],
+    ["YouTube asks to slow down", 429, 429],
+    ["YouTube is down", 503, 503],
+    ["only the thumbnail is missing", 404, 200],
+    ["it can't be told", 404, 429],
+  ])("isn't given to a video where %s", async (_, thumbnail, embed) => {
+    showVideo(thumbnail, embed);
+    pages["https://www.youtube.com/watch"] = article("Video unavailable");
+
+    const link = await refresh(VIDEO);
+
+    expect(link.originalRemovedAt).toBeNull();
+    // Only the page of a video that is there may take a copy's place
+    if (thumbnail !== 200) expect(link).toMatchObject(saved);
+    else expect(link.image).not.toBe(saved.image);
+  });
+
+  it("is given to a video without a browser too", async () => {
+    showVideo(404, 404);
+
+    const link = await refresh(VIDEO, null);
+
+    expect(link.originalRemovedAt).not.toBeNull();
+    expect(link).toMatchObject(saved);
+  });
+
+  it("is given to a post X says was deleted, and its copies stay", async () => {
+    showPost(note("This post was deleted by the post author. Learn more"));
+    pages[POST] = article("Something went wrong");
+
+    const link = await refresh(POST);
+
+    expect(link.originalRemovedAt).not.toBeNull();
+    expect(link).toMatchObject(saved);
+    expect(opened).not.toContain(POST);
+  });
+
+  it.each<[string, Answer]>([
+    [
+      "is only for adults",
+      note("Age-restricted adult content. You'll need to log in to X."),
+    ],
+    ["X doesn't find by its id", { status: 404, body: "<title>X / ?</title>" }],
+    ["X limits", { status: 429, body: "{}" }],
+    ["X gives an empty answer for", "{}"],
+  ])("isn't given to a post that %s", async (_, answer) => {
+    showPost(answer);
+    pages[POST] = article("Something went wrong");
+
+    const link = await refresh(POST);
+
+    expect(link.originalRemovedAt).toBeNull();
+    expect(link).toMatchObject(saved);
+  });
+});

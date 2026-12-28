@@ -180,6 +180,7 @@ export default async function updateLinkById(
         lastPreserved: oldLink?.url !== data.url ? null : undefined,
         // The copies were of the old address, so a refresh has none to keep
         refreshing: oldLink?.url !== data.url ? false : undefined,
+        originalRemovedAt: oldLink?.url !== data.url ? null : undefined,
         indexVersion: null,
         collection: {
           connect: {
