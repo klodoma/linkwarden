@@ -4,7 +4,6 @@ import verifyUser from "@/lib/api/verifyUser";
 import isValidUrl from "@/lib/shared/isValidUrl";
 import { UsersAndCollections } from "@linkwarden/prisma/client";
 import getPermission from "@/lib/api/getPermission";
-import { removeFiles } from "@linkwarden/filesystem";
 
 export default async function links(req: NextApiRequest, res: NextApiResponse) {
   const user = await verifyUser({ req, res });
@@ -48,23 +47,14 @@ export default async function links(req: NextApiRequest, res: NextApiResponse) {
         response: "Invalid URL.",
       });
 
+    // Nothing is deleted: the worker replaces each copy once it has a new one,
+    // and of a link with an uploaded file saves only what it lacks
     await prisma.link.update({
       where: {
         id: link.id,
       },
-      data: {
-        image: null,
-        pdf: null,
-        readable: null,
-        monolith: null,
-        preview: null,
-        lastPreserved: null,
-        indexVersion: null,
-        clientSide: false,
-      },
+      data: { refreshing: true, lastPreserved: null },
     });
-
-    await removeFiles(link.id, link.collection.id);
 
     return res.status(200).json({
       response: "Link is being archived.",

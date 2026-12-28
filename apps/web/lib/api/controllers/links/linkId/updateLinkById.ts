@@ -178,6 +178,8 @@ export default async function updateLinkById(
         monolith: oldLink?.url !== data.url ? null : undefined,
         preview: oldLink?.url !== data.url ? null : undefined,
         lastPreserved: oldLink?.url !== data.url ? null : undefined,
+        // The copies were of the old address, so a refresh has none to keep
+        refreshing: oldLink?.url !== data.url ? false : undefined,
         indexVersion: null,
         collection: {
           connect: {

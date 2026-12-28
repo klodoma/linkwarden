@@ -5,7 +5,14 @@ import { generatePreview } from "@linkwarden/lib/generatePreview";
 import { safeFetch } from "@linkwarden/lib/safeFetch";
 
 const imageHandler = async ({ url, id }: Link, extension: string) => {
-  const buffer = await safeFetch(url as string).then((res) => res.buffer());
+  const response = await safeFetch(url as string);
+  // An error page is not the file, nor is a login page
+  if (!response.ok || response.headers.get("content-type")?.includes("html"))
+    return console.log(
+      `Error archiving as Screenshot: the answer (${response.status}) is not the file`
+    );
+
+  const buffer = await response.buffer();
 
   if (
     Buffer.byteLength(buffer) >
@@ -20,10 +27,13 @@ const imageHandler = async ({ url, id }: Link, extension: string) => {
   if (linkExists) {
     await generatePreview(buffer, linkExists.collectionId, id);
 
-    await createFile({
-      data: buffer,
-      filePath: `archives/${linkExists.collectionId}/${id}.${extension}`,
-    });
+    if (
+      (await createFile({
+        data: buffer,
+        filePath: `archives/${linkExists.collectionId}/${id}.${extension}`,
+      })) === false
+    )
+      return;
 
     await prisma.link.update({
       where: { id },

@@ -67,3 +67,7 @@ export const oldPath = (
   storage: string | undefined,
   filePath: string
 ) => p.join(cwd, "../..", storage || "data", filePath);
+
+/** The path a file ends up at, from the one it is first written to. */
+export const withoutUnfinished = (filePath: unknown) =>
+  String(filePath).replace(/\.[0-9a-f-]{36}\.tmp$/, "");

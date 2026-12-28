@@ -122,10 +122,13 @@ export default async function handleMonolith(
       }
 
       try {
-        await createFile({
-          data: html,
-          filePath: `archives/${link.collectionId}/${link.id}.html`,
-        });
+        if (
+          (await createFile({
+            data: html,
+            filePath: `archives/${link.collectionId}/${link.id}.html`,
+          })) === false
+        )
+          return reject(new Error("The webpage couldn't be stored"));
 
         await prisma.link.update({
           where: { id: link.id },

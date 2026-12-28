@@ -2,7 +2,7 @@ import type { NextApiRequest, NextApiResponse } from "next";
 import verifyUser from "@/lib/api/verifyUser";
 import { prisma } from "@linkwarden/prisma";
 import { LinkArchiveActionSchema } from "@linkwarden/lib/schemaValidation";
-import { removeFiles } from "@linkwarden/filesystem";
+import refreshCopies from "@/lib/api/refreshCopies";
 
 export default async function links(req: NextApiRequest, res: NextApiResponse) {
   const user = await verifyUser({ req, res });
@@ -51,7 +51,6 @@ export default async function links(req: NextApiRequest, res: NextApiResponse) {
         },
         select: {
           id: true,
-          collectionId: true,
         },
       });
 
@@ -59,34 +58,9 @@ export default async function links(req: NextApiRequest, res: NextApiResponse) {
         return res.status(401).json({ response: "Permission denied." });
       }
 
-      res.status(200).json({ response: "Success." });
+      await refreshCopies({ id: { in: authorizedLinks.map(({ id }) => id) } });
 
-      for (const link of authorizedLinks) {
-        const collectionId = link.collectionId;
-
-        if (!collectionId) {
-          console.error(`Collection ID not found for link ${link.id}`);
-          continue;
-        }
-
-        await removeFiles(link.id, collectionId);
-        await prisma.link.update({
-          where: { id: link.id },
-          data: {
-            image: null,
-            pdf: null,
-            readable: null,
-            monolith: null,
-            preview: null,
-            lastPreserved: null,
-            indexVersion: null,
-          },
-        });
-
-        console.log("Deleted preservation link:", link.id);
-      }
-
-      return;
+      return res.status(200).json({ response: "Success." });
     }
   }
 }
